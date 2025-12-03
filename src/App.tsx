@@ -12,6 +12,7 @@ import TradingHub from "./pages/TradingHub";
 import RateManagement from "./pages/RateManagement";
 import Reports from "./pages/Reports";
 import BackOffice from "./pages/BackOffice";
+import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,6 +33,7 @@ const App = () => (
             <Route path="/rates" element={<RateManagement />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/backoffice" element={<BackOffice />} />
+            <Route path="/settings" element={<Settings />} />
           </Route>
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
