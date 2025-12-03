@@ -27,26 +27,41 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { getBureaus, deleteBureau, OnboardedBureau } from "@/lib/bureauStore";
-import { useToast } from "@/hooks/use-toast";
+import { getBureaus, OnboardedBureau } from "@/lib/bureauStore";
+import { BureauDetailSheet } from "@/components/bureaus/BureauDetailSheet";
 import { cn } from "@/lib/utils";
 
 export default function FXBureaus() {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [bureaus, setBureaus] = useState<OnboardedBureau[]>([]);
+  const [selectedBureau, setSelectedBureau] = useState<OnboardedBureau | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetMode, setSheetMode] = useState<"view" | "edit">("view");
 
   useEffect(() => {
     setBureaus(getBureaus());
   }, []);
 
-  const handleDelete = (id: string, name: string) => {
-    deleteBureau(id);
+  const refreshBureaus = () => {
     setBureaus(getBureaus());
-    toast({
-      title: "Bureau Deleted",
-      description: `${name} has been removed from the system.`,
-    });
+  };
+
+  const handleBureauClick = (bureau: OnboardedBureau) => {
+    setSelectedBureau(bureau);
+    setSheetMode("view");
+    setSheetOpen(true);
+  };
+
+  const handleViewDetails = (bureau: OnboardedBureau) => {
+    setSelectedBureau(bureau);
+    setSheetMode("view");
+    setSheetOpen(true);
+  };
+
+  const handleEditBureau = (bureau: OnboardedBureau) => {
+    setSelectedBureau(bureau);
+    setSheetMode("edit");
+    setSheetOpen(true);
   };
 
   const getStatusIcon = (status: string) => {
@@ -167,7 +182,15 @@ export default function FXBureaus() {
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {bureaus.map((bureau) => (
-                <Card key={bureau.id} className="border-border bg-card overflow-hidden">
+                <Card 
+                  key={bureau.id} 
+                  className={cn(
+                    "border-border bg-card overflow-hidden cursor-pointer transition-all duration-200",
+                    "hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5",
+                    selectedBureau?.id === bureau.id && sheetOpen && "ring-2 ring-primary border-primary"
+                  )}
+                  onClick={() => handleBureauClick(bureau)}
+                >
                   {/* Header */}
                   <div className="p-4 border-b border-border">
                     <div className="flex items-start justify-between">
@@ -186,22 +209,38 @@ export default function FXBureaus() {
                       </div>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <MoreVertical className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={(e) => {
+                            e.stopPropagation();
+                            handleViewDetails(bureau);
+                          }}>
                             <Eye className="h-4 w-4 mr-2" />
                             View Details
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={(e) => {
+                            e.stopPropagation();
+                            handleEditBureau(bureau);
+                          }}>
                             <Edit className="h-4 w-4 mr-2" />
                             Edit
                           </DropdownMenuItem>
                           <DropdownMenuItem 
                             className="text-destructive"
-                            onClick={() => handleDelete(bureau.id, bureau.entityDetails.businessName)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedBureau(bureau);
+                              setSheetMode("view");
+                              setSheetOpen(true);
+                            }}
                           >
                             <Trash2 className="h-4 w-4 mr-2" />
                             Delete
@@ -254,6 +293,16 @@ export default function FXBureaus() {
           )}
         </main>
       </div>
+
+      {/* Bureau Detail Sheet */}
+      <BureauDetailSheet
+        bureau={selectedBureau}
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        onUpdate={refreshBureaus}
+        mode={sheetMode}
+        onModeChange={setSheetMode}
+      />
     </div>
   );
 }
