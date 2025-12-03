@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTheme } from "@/contexts/ThemeContext";
 import { 
   Settings as SettingsIcon, 
   Shield, 
@@ -99,7 +100,7 @@ const alertChannels = [
 ];
 
 export default function Settings() {
-  const [theme, setTheme] = useState("dark");
+  const { theme, setTheme } = useTheme();
   const [rateLimit, setRateLimit] = useState([2]);
   const [geoTolerance, setGeoTolerance] = useState([100]);
   const [pendingApproval, setPendingApproval] = useState(false);
