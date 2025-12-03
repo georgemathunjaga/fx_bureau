@@ -14,7 +14,8 @@ import {
   Trash2,
   CheckCircle2,
   Clock,
-  XCircle
+  XCircle,
+  ArrowLeft
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
@@ -29,6 +30,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { getBureaus, OnboardedBureau } from "@/lib/bureauStore";
 import { BureauDetailSheet } from "@/components/bureaus/BureauDetailSheet";
+import { BureauTradingView } from "@/components/bureaus/BureauTradingView";
 import { cn } from "@/lib/utils";
 
 export default function FXBureaus() {
@@ -37,6 +39,7 @@ export default function FXBureaus() {
   const [selectedBureau, setSelectedBureau] = useState<OnboardedBureau | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetMode, setSheetMode] = useState<"view" | "edit">("view");
+  const [showTradingView, setShowTradingView] = useState(false);
 
   useEffect(() => {
     setBureaus(getBureaus());
@@ -48,8 +51,12 @@ export default function FXBureaus() {
 
   const handleBureauClick = (bureau: OnboardedBureau) => {
     setSelectedBureau(bureau);
-    setSheetMode("view");
-    setSheetOpen(true);
+    setShowTradingView(true);
+  };
+
+  const handleCloseTradingView = () => {
+    setShowTradingView(false);
+    setSelectedBureau(null);
   };
 
   const handleViewDetails = (bureau: OnboardedBureau) => {
@@ -160,8 +167,21 @@ export default function FXBureaus() {
             </Card>
           </div>
 
-          {/* Bureau List */}
-          {bureaus.length === 0 ? (
+          {/* Trading View or Bureau List */}
+          {showTradingView && selectedBureau ? (
+            <div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleCloseTradingView}
+                className="mb-4"
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back to Bureaus
+              </Button>
+              <BureauTradingView bureau={selectedBureau} onClose={handleCloseTradingView} />
+            </div>
+          ) : bureaus.length === 0 ? (
             <Card className="p-12 border-border bg-card text-center">
               <div className="flex flex-col items-center gap-4">
                 <div className="h-16 w-16 rounded-full bg-secondary flex items-center justify-center">
@@ -187,7 +207,7 @@ export default function FXBureaus() {
                   className={cn(
                     "border-border bg-card overflow-hidden cursor-pointer transition-all duration-200",
                     "hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5",
-                    selectedBureau?.id === bureau.id && sheetOpen && "ring-2 ring-primary border-primary"
+                    selectedBureau?.id === bureau.id && showTradingView && "ring-2 ring-primary border-primary"
                   )}
                   onClick={() => handleBureauClick(bureau)}
                 >
