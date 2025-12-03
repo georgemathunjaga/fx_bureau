@@ -1,0 +1,863 @@
+import { useState } from "react";
+import { 
+  Users, 
+  Building2, 
+  Smartphone, 
+  Shield, 
+  MapPin, 
+  CheckCircle2, 
+  XCircle, 
+  Clock, 
+  AlertTriangle,
+  Upload,
+  FileText,
+  Fingerprint,
+  UserCheck,
+  Settings,
+  RefreshCw,
+  Eye,
+  Edit,
+  MoreVertical,
+  Search,
+  Filter,
+  Plus,
+  ArrowRight,
+  Loader2,
+  Globe,
+  Key,
+  Lock,
+  Wifi,
+  ChevronRight
+} from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Progress } from "@/components/ui/progress";
+
+// Sample data
+const onboardingPipeline = [
+  { id: "ONB-001", name: "Monrovia Exchange Ltd", type: "FX Bureau", stage: "NIR Validation", progress: 60, daysInQueue: 2, assignedTo: "John Doe" },
+  { id: "ONB-002", name: "MTN Mobile Money", type: "MNO", stage: "AML Check", progress: 80, daysInQueue: 1, assignedTo: "Jane Smith" },
+  { id: "ONB-003", name: "Quick Cash FX", type: "FX Bureau", stage: "License Review", progress: 30, daysInQueue: 5, assignedTo: "Mike Johnson" },
+  { id: "ONB-004", name: "Orange Money Liberia", type: "MNO", stage: "Role Assignment", progress: 90, daysInQueue: 1, assignedTo: "Sarah Brown" },
+  { id: "ONB-005", name: "City Currency Exchange", type: "FX Bureau", stage: "Document Upload", progress: 15, daysInQueue: 3, assignedTo: "John Doe" },
+];
+
+const activeBureaus = [
+  { id: "BUR-001", name: "Metro FX Bureau", location: "Monrovia", status: "active", lastSync: "2 min ago", transactions: 1247, compliance: 98.5 },
+  { id: "BUR-002", name: "Global Exchange", location: "Buchanan", status: "active", lastSync: "5 min ago", transactions: 892, compliance: 96.2 },
+  { id: "BUR-003", name: "Fast Money FX", location: "Gbarnga", status: "warning", lastSync: "15 min ago", transactions: 654, compliance: 89.1 },
+  { id: "BUR-004", name: "Liberty Currency", location: "Monrovia", status: "active", lastSync: "1 min ago", transactions: 2103, compliance: 99.2 },
+];
+
+const directors = [
+  { id: "DIR-001", name: "James K. Williams", role: "Managing Director", nirStatus: "validated", biometric: "verified", nationalId: "LIB-2024-001234" },
+  { id: "DIR-002", name: "Mary T. Johnson", role: "Operations Director", nirStatus: "pending", biometric: "pending", nationalId: "LIB-2024-005678" },
+  { id: "DIR-003", name: "Robert A. Brown", role: "Compliance Officer", nirStatus: "validated", biometric: "verified", nationalId: "LIB-2024-009012" },
+];
+
+const authorizedUsers = [
+  { id: "USR-001", name: "John Smith", role: "Operator", permissions: ["execute_trades", "view_rates"], status: "active", lastLogin: "Today, 14:32" },
+  { id: "USR-002", name: "Alice Brown", role: "Manager", permissions: ["execute_trades", "view_rates", "manage_users", "view_reports"], status: "active", lastLogin: "Today, 10:15" },
+  { id: "USR-003", name: "Bob Wilson", role: "Viewer", permissions: ["view_rates", "view_reports"], status: "inactive", lastLogin: "Dec 1, 2024" },
+];
+
+export default function BackOffice() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [geoThreshold, setGeoThreshold] = useState([100]); // meters
+  const [selectedBureau, setSelectedBureau] = useState<string | null>(null);
+
+  const stageColors: Record<string, string> = {
+    "Document Upload": "bg-muted text-muted-foreground",
+    "License Review": "bg-chart-3/10 text-chart-3",
+    "NIR Validation": "bg-primary/10 text-primary",
+    "AML Check": "bg-warning/10 text-warning",
+    "Role Assignment": "bg-success/10 text-success",
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Back Office</h1>
+          <p className="text-sm text-muted-foreground">Entity onboarding, credential management & compliance oversight</p>
+        </div>
+        <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
+          <Plus className="h-4 w-4 mr-2" />
+          New Onboarding
+        </Button>
+      </div>
+
+      {/* Stats Overview */}
+      <div className="grid grid-cols-4 gap-4">
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-muted-foreground">Active Bureaus</p>
+              <p className="text-2xl font-bold font-mono text-foreground">42</p>
+            </div>
+            <div className="h-10 w-10 rounded-lg bg-success/10 flex items-center justify-center">
+              <Building2 className="h-5 w-5 text-success" />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">Connected to trading hub</p>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-muted-foreground">Active MNOs</p>
+              <p className="text-2xl font-bold font-mono text-foreground">3</p>
+            </div>
+            <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+              <Smartphone className="h-5 w-5 text-primary" />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">Integrated operators</p>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-muted-foreground">Pending Onboarding</p>
+              <p className="text-2xl font-bold font-mono text-warning">5</p>
+            </div>
+            <div className="h-10 w-10 rounded-lg bg-warning/10 flex items-center justify-center">
+              <Clock className="h-5 w-5 text-warning" />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">In validation pipeline</p>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-muted-foreground">NIR Verifications</p>
+              <p className="text-2xl font-bold font-mono text-foreground">156</p>
+            </div>
+            <div className="h-10 w-10 rounded-lg bg-chart-4/10 flex items-center justify-center">
+              <Fingerprint className="h-5 w-5 text-chart-4" />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">This month</p>
+        </div>
+      </div>
+
+      {/* Main Tabs */}
+      <Tabs defaultValue="pipeline" className="space-y-6">
+        <TabsList className="bg-secondary/50 border border-border p-1">
+          <TabsTrigger value="pipeline" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <Users className="h-4 w-4 mr-2" />
+            Onboarding Pipeline
+          </TabsTrigger>
+          <TabsTrigger value="verification" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <Fingerprint className="h-4 w-4 mr-2" />
+            NIR Verification
+          </TabsTrigger>
+          <TabsTrigger value="location" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <MapPin className="h-4 w-4 mr-2" />
+            Location Config
+          </TabsTrigger>
+          <TabsTrigger value="credentials" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <Key className="h-4 w-4 mr-2" />
+            Credentials
+          </TabsTrigger>
+          <TabsTrigger value="active" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <Wifi className="h-4 w-4 mr-2" />
+            Active Entities
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Onboarding Pipeline Tab */}
+        <TabsContent value="pipeline" className="space-y-6">
+          <div className="flex items-center gap-4">
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search by name or ID..." 
+                className="pl-10 bg-secondary border-border"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <Select defaultValue="all">
+              <SelectTrigger className="w-40 bg-secondary border-border">
+                <Filter className="h-4 w-4 mr-2" />
+                <SelectValue placeholder="Entity Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="bureau">FX Bureaus</SelectItem>
+                <SelectItem value="mno">MNOs</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select defaultValue="all-stages">
+              <SelectTrigger className="w-40 bg-secondary border-border">
+                <SelectValue placeholder="Stage" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all-stages">All Stages</SelectItem>
+                <SelectItem value="documents">Document Upload</SelectItem>
+                <SelectItem value="license">License Review</SelectItem>
+                <SelectItem value="nir">NIR Validation</SelectItem>
+                <SelectItem value="aml">AML Check</SelectItem>
+                <SelectItem value="roles">Role Assignment</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Pipeline Table */}
+          <div className="rounded-xl border border-border bg-card">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="text-muted-foreground">ID</TableHead>
+                  <TableHead className="text-muted-foreground">Entity Name</TableHead>
+                  <TableHead className="text-muted-foreground">Type</TableHead>
+                  <TableHead className="text-muted-foreground">Current Stage</TableHead>
+                  <TableHead className="text-muted-foreground">Progress</TableHead>
+                  <TableHead className="text-muted-foreground">Days in Queue</TableHead>
+                  <TableHead className="text-muted-foreground">Assigned To</TableHead>
+                  <TableHead className="text-muted-foreground"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {onboardingPipeline.map((entity) => (
+                  <TableRow key={entity.id} className="border-border">
+                    <TableCell className="font-mono text-xs text-foreground">{entity.id}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center">
+                          {entity.type === "FX Bureau" ? (
+                            <Building2 className="h-4 w-4 text-primary" />
+                          ) : (
+                            <Smartphone className="h-4 w-4 text-success" />
+                          )}
+                        </div>
+                        <span className="font-medium text-foreground">{entity.name}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className={entity.type === "FX Bureau" ? "bg-primary/10 text-primary border-primary/20" : "bg-success/10 text-success border-success/20"}>
+                        {entity.type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className={stageColors[entity.stage]}>
+                        {entity.stage}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2 w-32">
+                        <Progress value={entity.progress} className="h-2" />
+                        <span className="text-xs font-mono text-muted-foreground">{entity.progress}%</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className={`font-mono ${entity.daysInQueue > 3 ? "text-destructive" : "text-muted-foreground"}`}>
+                        {entity.daysInQueue}d
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{entity.assignedTo}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        <Button variant="ghost" size="sm" className="h-7 px-2">
+                          <Eye className="h-3 w-3" />
+                        </Button>
+                        <Button variant="ghost" size="sm" className="h-7 px-2 text-primary">
+                          <ArrowRight className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Onboarding Workflow Steps */}
+          <div className="rounded-xl border border-border bg-card p-5">
+            <h3 className="font-semibold text-foreground mb-4">Onboarding Workflow</h3>
+            <div className="flex items-center justify-between">
+              {["Document Upload", "License Review", "NIR Validation", "AML Check", "Role Assignment", "Hub Sync"].map((step, index) => (
+                <div key={step} className="flex items-center">
+                  <div className="flex flex-col items-center">
+                    <div className={`h-10 w-10 rounded-full flex items-center justify-center ${index < 3 ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
+                      {index < 3 ? <CheckCircle2 className="h-5 w-5" /> : <span className="font-mono text-sm">{index + 1}</span>}
+                    </div>
+                    <span className="text-xs text-muted-foreground mt-2 text-center max-w-20">{step}</span>
+                  </div>
+                  {index < 5 && (
+                    <div className={`w-16 h-0.5 mx-2 ${index < 2 ? "bg-primary" : "bg-border"}`} />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* NIR Verification Tab */}
+        <TabsContent value="verification" className="space-y-6">
+          <div className="grid grid-cols-3 gap-6">
+            {/* NIR Integration Panel */}
+            <div className="col-span-2 rounded-xl border border-border bg-card p-5">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-lg bg-chart-4/10 flex items-center justify-center">
+                    <Fingerprint className="h-5 w-5 text-chart-4" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-foreground">NIR Validation Panel</h3>
+                    <p className="text-xs text-muted-foreground">Liberia National Identification Registry API</p>
+                  </div>
+                </div>
+                <Badge variant="outline" className="bg-success/10 text-success border-success/20">
+                  <span className="h-2 w-2 rounded-full bg-success mr-1.5 animate-pulse" />
+                  API Connected
+                </Badge>
+              </div>
+
+              {/* Directors/Personnel Table */}
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-border hover:bg-transparent">
+                    <TableHead className="text-muted-foreground">Name</TableHead>
+                    <TableHead className="text-muted-foreground">Role</TableHead>
+                    <TableHead className="text-muted-foreground">National ID</TableHead>
+                    <TableHead className="text-muted-foreground">NIR Status</TableHead>
+                    <TableHead className="text-muted-foreground">Biometric</TableHead>
+                    <TableHead className="text-muted-foreground"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {directors.map((director) => (
+                    <TableRow key={director.id} className="border-border">
+                      <TableCell className="font-medium text-foreground">{director.name}</TableCell>
+                      <TableCell className="text-muted-foreground">{director.role}</TableCell>
+                      <TableCell className="font-mono text-xs text-foreground">{director.nationalId}</TableCell>
+                      <TableCell>
+                        {director.nirStatus === "validated" ? (
+                          <Badge variant="outline" className="bg-success/10 text-success border-success/20">
+                            <CheckCircle2 className="h-3 w-3 mr-1" />
+                            Validated
+                          </Badge>
+                        ) : director.nirStatus === "pending" ? (
+                          <Badge variant="outline" className="bg-warning/10 text-warning border-warning/20">
+                            <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                            Pending
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20">
+                            <XCircle className="h-3 w-3 mr-1" />
+                            Rejected
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {director.biometric === "verified" ? (
+                          <Badge variant="outline" className="bg-success/10 text-success border-success/20">
+                            <Fingerprint className="h-3 w-3 mr-1" />
+                            Verified
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="bg-muted text-muted-foreground border-border">
+                            <Clock className="h-3 w-3 mr-1" />
+                            Pending
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Button variant="ghost" size="sm" className="h-7 px-2">
+                          <RefreshCw className="h-3 w-3" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+
+              {/* Add New Director */}
+              <Button variant="outline" className="mt-4 w-full border-dashed border-border">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Director/Personnel for NIR Validation
+              </Button>
+            </div>
+
+            {/* AML Check Panel */}
+            <div className="rounded-xl border border-border bg-card p-5">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="h-10 w-10 rounded-lg bg-warning/10 flex items-center justify-center">
+                  <Shield className="h-5 w-5 text-warning" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-foreground">AML Check Results</h3>
+                  <p className="text-xs text-muted-foreground">Anti-Money Laundering verification</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="p-3 rounded-lg bg-success/5 border border-success/20">
+                  <div className="flex items-center gap-2 mb-2">
+                    <CheckCircle2 className="h-4 w-4 text-success" />
+                    <span className="text-sm font-medium text-foreground">Sanctions Check</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">No matches found in OFAC, UN, EU sanctions lists</p>
+                </div>
+
+                <div className="p-3 rounded-lg bg-success/5 border border-success/20">
+                  <div className="flex items-center gap-2 mb-2">
+                    <CheckCircle2 className="h-4 w-4 text-success" />
+                    <span className="text-sm font-medium text-foreground">PEP Screening</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">No politically exposed persons identified</p>
+                </div>
+
+                <div className="p-3 rounded-lg bg-warning/5 border border-warning/20">
+                  <div className="flex items-center gap-2 mb-2">
+                    <AlertTriangle className="h-4 w-4 text-warning" />
+                    <span className="text-sm font-medium text-foreground">Adverse Media</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">1 potential match requires manual review</p>
+                  <Button variant="outline" size="sm" className="mt-2 w-full border-warning/20 text-warning">
+                    Review Finding
+                  </Button>
+                </div>
+
+                <div className="p-3 rounded-lg bg-secondary/50 border border-border">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Clock className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium text-foreground">Source of Funds</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Pending documentation upload</p>
+                </div>
+              </div>
+
+              <div className="mt-4 pt-4 border-t border-border">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Overall AML Status</span>
+                  <Badge variant="outline" className="bg-warning/10 text-warning border-warning/20">
+                    Review Required
+                  </Badge>
+                </div>
+              </div>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Location Configuration Tab */}
+        <TabsContent value="location" className="space-y-6">
+          <div className="grid grid-cols-2 gap-6">
+            {/* Registered Location Setup */}
+            <div className="rounded-xl border border-border bg-card p-5">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <MapPin className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-foreground">Registered Location</h3>
+                  <p className="text-xs text-muted-foreground">Configure bureau's licensed GPS coordinates</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-muted-foreground">Latitude</Label>
+                    <Input 
+                      type="text" 
+                      placeholder="6.3156" 
+                      className="mt-1 bg-secondary border-border font-mono"
+                      defaultValue="6.3156"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground">Longitude</Label>
+                    <Input 
+                      type="text" 
+                      placeholder="-10.8074" 
+                      className="mt-1 bg-secondary border-border font-mono"
+                      defaultValue="-10.8074"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-muted-foreground">Physical Address</Label>
+                  <Textarea 
+                    placeholder="Enter full address..."
+                    className="mt-1 bg-secondary border-border"
+                    defaultValue="123 Broad Street, Central Monrovia, Liberia"
+                  />
+                </div>
+
+                {/* Mini Map */}
+                <div className="h-[200px] rounded-lg bg-secondary/50 border border-border relative overflow-hidden">
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent" />
+                  <svg viewBox="0 0 200 120" className="w-full h-full">
+                    <rect x="20" y="20" width="160" height="80" fill="hsl(var(--secondary))" stroke="hsl(var(--border))" rx="4" />
+                    <circle cx="100" cy="60" r="8" fill="hsl(var(--primary))" />
+                    <circle cx="100" cy="60" r="20" fill="hsl(var(--primary))" fillOpacity="0.2" className="animate-pulse" />
+                    <text x="100" y="95" textAnchor="middle" className="text-[8px] fill-muted-foreground">6.3156, -10.8074</text>
+                  </svg>
+                </div>
+
+                <Button className="w-full bg-primary text-primary-foreground">
+                  <MapPin className="h-4 w-4 mr-2" />
+                  Update GPS Coordinates
+                </Button>
+              </div>
+            </div>
+
+            {/* Geolocation Flagging Threshold */}
+            <div className="rounded-xl border border-border bg-card p-5">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="h-10 w-10 rounded-lg bg-warning/10 flex items-center justify-center">
+                  <AlertTriangle className="h-5 w-5 text-warning" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-foreground">Geolocation Flagging</h3>
+                  <p className="text-xs text-muted-foreground">Set proximity tolerance for location checks</p>
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <Label className="text-muted-foreground">Proximity Threshold</Label>
+                    <span className="font-mono text-sm text-foreground">{geoThreshold[0]}m</span>
+                  </div>
+                  <Slider
+                    value={geoThreshold}
+                    onValueChange={setGeoThreshold}
+                    max={500}
+                    min={10}
+                    step={10}
+                    className="w-full"
+                  />
+                  <div className="flex justify-between mt-1">
+                    <span className="text-xs text-muted-foreground">10m (strict)</span>
+                    <span className="text-xs text-muted-foreground">500m (lenient)</span>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-lg bg-secondary/50 border border-border">
+                  <h4 className="text-sm font-medium text-foreground mb-3">Flagging Behavior</h4>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">Auto-flag on deviation</span>
+                      <Switch defaultChecked />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">Require photo verification</span>
+                      <Switch defaultChecked />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">Block transaction on flag</span>
+                      <Switch />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">Notify CBL supervisor</span>
+                      <Switch defaultChecked />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-lg bg-destructive/5 border border-destructive/20">
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="h-5 w-5 text-destructive mt-0.5" />
+                    <div>
+                      <p className="text-sm font-medium text-foreground">Location Mismatch Warning</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Transactions submitted from locations beyond the threshold will be flagged for investigation as per CBL regulations.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <Button className="w-full" variant="outline">
+                  Save Configuration
+                </Button>
+              </div>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Credentials Management Tab */}
+        <TabsContent value="credentials" className="space-y-6">
+          <div className="rounded-xl border border-border bg-card">
+            <div className="p-4 border-b border-border">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-semibold text-foreground">Authorized Users</h3>
+                  <p className="text-xs text-muted-foreground">Role-based permissions and credential management</p>
+                </div>
+                <Button size="sm" className="bg-primary text-primary-foreground">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add User
+                </Button>
+              </div>
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="text-muted-foreground">User</TableHead>
+                  <TableHead className="text-muted-foreground">Role</TableHead>
+                  <TableHead className="text-muted-foreground">Permissions</TableHead>
+                  <TableHead className="text-muted-foreground">Status</TableHead>
+                  <TableHead className="text-muted-foreground">Last Login</TableHead>
+                  <TableHead className="text-muted-foreground"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {authorizedUsers.map((user) => (
+                  <TableRow key={user.id} className="border-border">
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                          <span className="text-xs font-semibold text-primary">{user.name.split(' ').map(n => n[0]).join('')}</span>
+                        </div>
+                        <span className="font-medium text-foreground">{user.name}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="bg-secondary text-foreground border-border">
+                        {user.role}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {user.permissions.slice(0, 2).map((perm) => (
+                          <Badge key={perm} variant="outline" className="bg-primary/5 text-primary border-primary/20 text-xs">
+                            {perm.replace('_', ' ')}
+                          </Badge>
+                        ))}
+                        {user.permissions.length > 2 && (
+                          <Badge variant="outline" className="bg-muted text-muted-foreground border-border text-xs">
+                            +{user.permissions.length - 2}
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge 
+                        variant="outline" 
+                        className={user.status === "active" ? "bg-success/10 text-success border-success/20" : "bg-muted text-muted-foreground border-border"}
+                      >
+                        {user.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{user.lastLogin}</TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="bg-popover border-border">
+                          <DropdownMenuItem className="cursor-pointer">
+                            <Edit className="h-4 w-4 mr-2" />
+                            Edit Permissions
+                          </DropdownMenuItem>
+                          <DropdownMenuItem className="cursor-pointer">
+                            <Key className="h-4 w-4 mr-2" />
+                            Reset Password
+                          </DropdownMenuItem>
+                          <DropdownMenuItem className="cursor-pointer text-destructive">
+                            <Lock className="h-4 w-4 mr-2" />
+                            Suspend User
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Role Assignment Template */}
+          <div className="grid grid-cols-3 gap-4">
+            {[
+              { role: "Operator", desc: "Execute trades, view rates", perms: 2, color: "primary" },
+              { role: "Manager", desc: "Full access except system config", perms: 6, color: "success" },
+              { role: "Viewer", desc: "Read-only access to data", perms: 2, color: "muted-foreground" },
+            ].map((template) => (
+              <div key={template.role} className="rounded-xl border border-border bg-card p-4 hover:border-primary/30 transition-colors cursor-pointer">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="font-medium text-foreground">{template.role}</h4>
+                  <Badge variant="outline" className="bg-secondary text-muted-foreground border-border text-xs">
+                    {template.perms} permissions
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">{template.desc}</p>
+              </div>
+            ))}
+          </div>
+        </TabsContent>
+
+        {/* Active Entities Tab */}
+        <TabsContent value="active" className="space-y-6">
+          <div className="rounded-xl border border-border bg-card">
+            <div className="p-4 border-b border-border">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-semibold text-foreground">Active Entities on Trading Hub</h3>
+                  <p className="text-xs text-muted-foreground">All synchronized and ready for execution</p>
+                </div>
+                <Badge variant="outline" className="bg-success/10 text-success border-success/20">
+                  <Wifi className="h-3 w-3 mr-1" />
+                  Hub Online
+                </Badge>
+              </div>
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="text-muted-foreground">Bureau</TableHead>
+                  <TableHead className="text-muted-foreground">Location</TableHead>
+                  <TableHead className="text-muted-foreground">Status</TableHead>
+                  <TableHead className="text-muted-foreground">Last Sync</TableHead>
+                  <TableHead className="text-muted-foreground">Today's Transactions</TableHead>
+                  <TableHead className="text-muted-foreground">Compliance Score</TableHead>
+                  <TableHead className="text-muted-foreground"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {activeBureaus.map((bureau) => (
+                  <TableRow key={bureau.id} className="border-border">
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                          <Building2 className="h-4 w-4 text-primary" />
+                        </div>
+                        <div>
+                          <span className="font-medium text-foreground">{bureau.name}</span>
+                          <p className="text-xs text-muted-foreground font-mono">{bureau.id}</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="h-3 w-3 text-muted-foreground" />
+                        <span className="text-muted-foreground">{bureau.location}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {bureau.status === "active" ? (
+                        <Badge variant="outline" className="bg-success/10 text-success border-success/20">
+                          <span className="h-2 w-2 rounded-full bg-success mr-1.5 animate-pulse" />
+                          Active
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="bg-warning/10 text-warning border-warning/20">
+                          <AlertTriangle className="h-3 w-3 mr-1" />
+                          Warning
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{bureau.lastSync}</TableCell>
+                    <TableCell className="font-mono text-foreground">{bureau.transactions.toLocaleString()}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <div className="w-16 h-2 bg-secondary rounded-full overflow-hidden">
+                          <div 
+                            className={`h-full rounded-full ${bureau.compliance >= 95 ? "bg-success" : bureau.compliance >= 90 ? "bg-warning" : "bg-destructive"}`}
+                            style={{ width: `${bureau.compliance}%` }}
+                          />
+                        </div>
+                        <span className="font-mono text-xs text-foreground">{bureau.compliance}%</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="sm" className="h-7 px-2">
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Hub Sync Status */}
+          <div className="grid grid-cols-2 gap-6">
+            <div className="rounded-xl border border-success/30 bg-success/5 p-5">
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 rounded-lg bg-success/10 flex items-center justify-center">
+                  <CheckCircle2 className="h-6 w-6 text-success" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-foreground">Hub Synchronization Active</h3>
+                  <p className="text-sm text-muted-foreground">All 42 bureaus receiving live rates from Centralized Trading Hub</p>
+                </div>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-4">
+                <div>
+                  <p className="text-xs text-muted-foreground">Rate Update Interval</p>
+                  <p className="font-mono text-foreground">30 seconds</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Last Global Sync</p>
+                  <p className="font-mono text-foreground">12 sec ago</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Sync Success Rate</p>
+                  <p className="font-mono text-success">99.9%</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-5">
+              <h3 className="font-semibold text-foreground mb-4">Entity Type Distribution</h3>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-primary" />
+                    <span className="text-muted-foreground">FX Bureaus</span>
+                  </div>
+                  <span className="font-mono font-medium text-foreground">42</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Smartphone className="h-4 w-4 text-success" />
+                    <span className="text-muted-foreground">Mobile Network Operators</span>
+                  </div>
+                  <span className="font-mono font-medium text-foreground">3</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Globe className="h-4 w-4 text-chart-3" />
+                    <span className="text-muted-foreground">Commercial Banks</span>
+                  </div>
+                  <span className="font-mono font-medium text-foreground">5</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
