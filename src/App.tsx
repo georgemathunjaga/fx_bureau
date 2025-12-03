@@ -9,6 +9,7 @@ import Onboarding from "./pages/Onboarding";
 import FXBureaus from "./pages/FXBureaus";
 import Compliance from "./pages/Compliance";
 import TradingHub from "./pages/TradingHub";
+import RateManagement from "./pages/RateManagement";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ const App = () => (
             <Route path="/bureaus" element={<FXBureaus />} />
             <Route path="/compliance" element={<Compliance />} />
             <Route path="/trading" element={<TradingHub />} />
+            <Route path="/rates" element={<RateManagement />} />
           </Route>
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
