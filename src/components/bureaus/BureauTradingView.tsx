@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   ArrowUpRight,
   ArrowDownRight,
@@ -11,8 +11,8 @@ import {
   RefreshCw,
   X,
   CheckCircle2,
-  AlertTriangle,
   Banknote,
+  BarChart3,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,21 @@ import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { OnboardedBureau } from "@/lib/bureauStore";
 import { cn } from "@/lib/utils";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  ReferenceLine,
+} from "recharts";
+
+interface PricePoint {
+  time: string;
+  price: number;
+  volume: number;
+}
 
 interface Transaction {
   id: string;
@@ -66,6 +81,33 @@ export function BureauTradingView({ bureau, onClose }: BureauTradingViewProps) {
   const [buyCount, setBuyCount] = useState(0);
   const [sellCount, setSellCount] = useState(0);
   const [isLive, setIsLive] = useState(true);
+  const [priceHistory, setPriceHistory] = useState<PricePoint[]>([]);
+  const [highPrice, setHighPrice] = useState(192.45);
+  const [lowPrice, setLowPrice] = useState(192.45);
+  const openPrice = useRef(192.45);
+
+  // Generate initial price history
+  useEffect(() => {
+    const now = Date.now();
+    const initialHistory: PricePoint[] = [];
+    let price = 192.45;
+    
+    for (let i = 30; i >= 0; i--) {
+      const change = (Math.random() - 0.5) * 0.3;
+      price = Math.max(190, Math.min(195, price + change));
+      initialHistory.push({
+        time: new Date(now - i * 2000).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        price: +price.toFixed(2),
+        volume: Math.floor(Math.random() * 5000) + 1000,
+      });
+    }
+    
+    setPriceHistory(initialHistory);
+    setCurrentRate(price);
+    openPrice.current = initialHistory[0].price;
+    setHighPrice(Math.max(...initialHistory.map(p => p.price)));
+    setLowPrice(Math.min(...initialHistory.map(p => p.price)));
+  }, [bureau]);
 
   // Generate initial transactions
   useEffect(() => {
@@ -102,11 +144,29 @@ export function BureauTradingView({ bureau, onClose }: BureauTradingViewProps) {
       
       // Simulate rate fluctuation
       setCurrentRate(prev => {
-        const change = (Math.random() * 0.1 - 0.05);
-        setRateChange(change);
-        return +(prev + change).toFixed(2);
+        const volatility = 0.15;
+        const trend = Math.random() > 0.5 ? 0.02 : -0.02;
+        const change = (Math.random() - 0.5) * volatility + trend;
+        const newRate = Math.max(190, Math.min(195, prev + change));
+        const percentChange = ((newRate - openPrice.current) / openPrice.current) * 100;
+        setRateChange(percentChange);
+        
+        // Update price history
+        setPriceHistory(prevHistory => {
+          const newPoint: PricePoint = {
+            time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+            price: +newRate.toFixed(2),
+            volume: newTx.amount,
+          };
+          const updated = [...prevHistory, newPoint].slice(-40);
+          setHighPrice(Math.max(...updated.map(p => p.price)));
+          setLowPrice(Math.min(...updated.map(p => p.price)));
+          return updated;
+        });
+        
+        return +newRate.toFixed(2);
       });
-    }, 3000);
+    }, 2000);
 
     return () => clearInterval(interval);
   }, [isLive, bureau]);
@@ -159,7 +219,7 @@ export function BureauTradingView({ bureau, onClose }: BureauTradingViewProps) {
       </div>
 
       {/* Live Rate & Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-5">
         {/* Current Rate */}
         <Card className="p-4 border-border bg-card">
           <div className="flex items-center justify-between">
@@ -177,6 +237,24 @@ export function BureauTradingView({ bureau, onClose }: BureauTradingViewProps) {
           )}>
             {rateChange >= 0 ? "+" : ""}{rateChange.toFixed(2)}%
           </p>
+        </Card>
+
+        {/* High/Low */}
+        <Card className="p-4 border-border bg-card">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">24h High/Low</p>
+            <BarChart3 className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <div className="mt-2 space-y-1">
+            <div className="flex justify-between">
+              <span className="text-xs text-muted-foreground">High</span>
+              <span className="text-sm font-semibold text-success">{highPrice.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-xs text-muted-foreground">Low</span>
+              <span className="text-sm font-semibold text-destructive">{lowPrice.toFixed(2)}</span>
+            </div>
+          </div>
         </Card>
 
         {/* Daily Volume */}
@@ -212,6 +290,89 @@ export function BureauTradingView({ bureau, onClose }: BureauTradingViewProps) {
         </Card>
       </div>
 
+      {/* Live Trading Chart */}
+      <Card className="border-border bg-card overflow-hidden">
+        <div className="p-4 border-b border-border flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-5 w-5 text-primary" />
+            <h3 className="font-semibold text-foreground">LRD/USD Exchange Rate</h3>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1 text-xs">
+              <span className="h-2 w-2 rounded-full bg-success" />
+              <span className="text-muted-foreground">Open: {openPrice.current.toFixed(2)}</span>
+            </div>
+            <div className="flex items-center gap-1 text-xs">
+              <span className={cn("h-2 w-2 rounded-full", rateChange >= 0 ? "bg-success" : "bg-destructive")} />
+              <span className="text-muted-foreground">Current: {currentRate.toFixed(2)}</span>
+            </div>
+            {isLive && (
+              <Badge variant="outline" className="bg-success/10 text-success border-success/30">
+                <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse mr-1.5" />
+                Live
+              </Badge>
+            )}
+          </div>
+        </div>
+        
+        <div className="p-4 h-[300px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={priceHistory} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="priceGradientUp" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="hsl(var(--success))" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="hsl(var(--success))" stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id="priceGradientDown" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="hsl(var(--destructive))" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="hsl(var(--destructive))" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <XAxis 
+                dataKey="time" 
+                tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                axisLine={{ stroke: 'hsl(var(--border))' }}
+                tickLine={false}
+                interval="preserveStartEnd"
+              />
+              <YAxis 
+                domain={['dataMin - 0.5', 'dataMax + 0.5']}
+                tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                axisLine={{ stroke: 'hsl(var(--border))' }}
+                tickLine={false}
+                tickFormatter={(value) => value.toFixed(2)}
+                width={50}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: 'hsl(var(--card))',
+                  border: '1px solid hsl(var(--border))',
+                  borderRadius: '8px',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                }}
+                labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600 }}
+                itemStyle={{ color: 'hsl(var(--muted-foreground))' }}
+                formatter={(value: number) => [`${value.toFixed(2)} LRD`, 'Rate']}
+              />
+              <ReferenceLine 
+                y={openPrice.current} 
+                stroke="hsl(var(--muted-foreground))" 
+                strokeDasharray="3 3" 
+                strokeOpacity={0.5}
+              />
+              <Area
+                type="monotone"
+                dataKey="price"
+                stroke={rateChange >= 0 ? "hsl(var(--success))" : "hsl(var(--destructive))"}
+                strokeWidth={2}
+                fill={rateChange >= 0 ? "url(#priceGradientUp)" : "url(#priceGradientDown)"}
+                animationDuration={300}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </Card>
+
       {/* Live Transaction Feed */}
       <Card className="border-border bg-card overflow-hidden">
         <div className="p-4 border-b border-border flex items-center justify-between">
@@ -227,7 +388,7 @@ export function BureauTradingView({ bureau, onClose }: BureauTradingViewProps) {
           )}
         </div>
         
-        <ScrollArea className="h-[400px]">
+        <ScrollArea className="h-[300px]">
           <div className="divide-y divide-border">
             {transactions.map((tx, index) => (
               <div
