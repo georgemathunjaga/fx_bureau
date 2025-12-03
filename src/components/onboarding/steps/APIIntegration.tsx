@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 
 interface APIIntegrationProps {
   entityId: string;
-  onComplete: () => void;
+  onComplete: (apiKey: string) => void;
 }
 
 export function APIIntegration({ entityId, onComplete }: APIIntegrationProps) {
@@ -36,7 +36,7 @@ export function APIIntegration({ entityId, onComplete }: APIIntegrationProps) {
     await new Promise((resolve) => setTimeout(resolve, 2000));
     setIsTestingConnection(false);
     setConnectionTested(true);
-    onComplete();
+    onComplete(apiKey);
     toast({
       title: "Connection Successful",
       description: "API credentials verified with CBL Trading Hub",

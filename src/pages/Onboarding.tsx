@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Building2 } from "lucide-react";
+import { saveBureau, OnboardedBureau } from "@/lib/bureauStore";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { OnboardingStepper, OnboardingStep } from "@/components/onboarding/OnboardingStepper";
@@ -67,6 +68,28 @@ export default function Onboarding() {
     monthlyVolume: "500000",
   });
   const [apiIntegrated, setApiIntegrated] = useState(false);
+  const [apiKey, setApiKey] = useState("");
+
+  const handleApiComplete = (key: string) => {
+    setApiKey(key);
+    setApiIntegrated(true);
+  };
+
+  const saveOnboardedBureau = () => {
+    const bureau: OnboardedBureau = {
+      id: crypto.randomUUID(),
+      entityType,
+      entityDetails: entityDetails as any,
+      directors,
+      permissions,
+      transactionLimits,
+      apiKey,
+      status: "active",
+      onboardedAt: new Date().toISOString(),
+      licenseCategory: Math.random() > 0.5 ? "A" : "B",
+    };
+    saveBureau(bureau);
+  };
 
   const canProceed = (): boolean => {
     switch (steps[currentStep].id) {
@@ -151,7 +174,7 @@ export default function Onboarding() {
         return (
           <APIIntegration
             entityId={entityDetails.businessName || "entity"}
-            onComplete={() => setApiIntegrated(true)}
+            onComplete={handleApiComplete}
           />
         );
       case "complete":
@@ -159,7 +182,10 @@ export default function Onboarding() {
           <OnboardingComplete
             entityName={entityDetails.businessName || "Your Entity"}
             entityType={entityType as "fx_bureau" | "mno"}
-            onGoToDashboard={() => navigate("/")}
+            onGoToDashboard={() => {
+              saveOnboardedBureau();
+              navigate("/bureaus");
+            }}
             onAccessTraining={() => navigate("/training")}
           />
         );
