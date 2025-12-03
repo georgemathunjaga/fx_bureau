@@ -17,8 +17,6 @@ import {
   XCircle,
   ArrowLeft
 } from "lucide-react";
-import { Sidebar } from "@/components/layout/Sidebar";
-import { Header } from "@/components/layout/Header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -94,30 +92,26 @@ export default function FXBureaus() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Sidebar />
-      <div className="pl-64">
-        <Header />
-        <main className="p-6">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">FX Bureaus</h1>
-              <p className="text-sm text-muted-foreground">
-                Manage licensed foreign exchange bureaus registered on the platform
-              </p>
-            </div>
-            <Button onClick={() => navigate("/onboarding")}>
-              <Plus className="h-4 w-4 mr-2" />
-              Onboard New Bureau
-            </Button>
-          </div>
+    <>
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">FX Bureaus</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage licensed foreign exchange bureaus registered on the platform
+          </p>
+        </div>
+        <Button onClick={() => navigate("/onboarding")}>
+          <Plus className="h-4 w-4 mr-2" />
+          Onboard New Bureau
+        </Button>
+      </div>
 
-          {/* Stats */}
-          <div className="grid gap-4 md:grid-cols-4 mb-6">
-            <Card className="p-4 border-border bg-card">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-lg bg-primary/20 flex items-center justify-center">
+      {/* Stats */}
+      <div className="grid gap-4 md:grid-cols-4 mb-6">
+        <Card className="p-4 border-border bg-card">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-lg bg-primary/20 flex items-center justify-center">
                   <Building2 className="h-5 w-5 text-primary" />
                 </div>
                 <div>
@@ -311,8 +305,6 @@ export default function FXBureaus() {
               ))}
             </div>
           )}
-        </main>
-      </div>
 
       {/* Bureau Detail Sheet */}
       <BureauDetailSheet
@@ -323,6 +315,6 @@ export default function FXBureaus() {
         mode={sheetMode}
         onModeChange={setSheetMode}
       />
-    </div>
+    </>
   );
 }
