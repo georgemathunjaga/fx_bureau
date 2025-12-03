@@ -18,8 +18,11 @@ interface NavItem {
   badge?: number;
 }
 
+import { UserPlus } from "lucide-react";
+
 const navItems: NavItem[] = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/" },
+  { icon: UserPlus, label: "Onboarding", href: "/onboarding" },
   { icon: ArrowLeftRight, label: "Trading Hub", href: "/trading" },
   { icon: TrendingUp, label: "Rate Management", href: "/rates" },
   { icon: Shield, label: "Compliance", href: "/compliance", badge: 3 },
