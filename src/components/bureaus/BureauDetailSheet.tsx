@@ -11,8 +11,8 @@ import {
   Save,
   Trash2,
   Edit,
-  Eye,
-  X
+  X,
+  BarChart3
 } from "lucide-react";
 import {
   Sheet,
@@ -31,6 +31,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { OnboardedBureau, updateBureau, deleteBureau } from "@/lib/bureauStore";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { BureauOperationalDashboard } from "./BureauOperationalDashboard";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -164,10 +165,14 @@ export function BureauDetailSheet({
             </div>
 
             <Tabs defaultValue="details" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="details">Details</TabsTrigger>
                 <TabsTrigger value="directors">Directors</TabsTrigger>
                 <TabsTrigger value="access">Access</TabsTrigger>
+                <TabsTrigger value="operations" className="gap-1">
+                  <BarChart3 className="h-3 w-3" />
+                  Ops
+                </TabsTrigger>
               </TabsList>
 
               <TabsContent value="details" className="mt-4 space-y-4">
@@ -357,6 +362,10 @@ export function BureauDetailSheet({
                     </span>
                   </div>
                 </Card>
+              </TabsContent>
+
+              <TabsContent value="operations" className="mt-4">
+                <BureauOperationalDashboard bureau={bureau} />
               </TabsContent>
             </Tabs>
           </div>
