@@ -36,6 +36,7 @@ export function APIIntegration({ entityId, onComplete }: APIIntegrationProps) {
     await new Promise((resolve) => setTimeout(resolve, 2000));
     setIsTestingConnection(false);
     setConnectionTested(true);
+    onComplete();
     toast({
       title: "Connection Successful",
       description: "API credentials verified with CBL Trading Hub",
