@@ -2,7 +2,7 @@ export interface AuditLogEntry {
   id: string;
   timestamp: string;
   action: "create" | "update" | "delete" | "view" | "export" | "login" | "status_change" | "role_change";
-  entityType: "bureau" | "user" | "role" | "transaction" | "system";
+  entityType: "bureau" | "user" | "role" | "transaction" | "system" | "onboarding";
   entityId: string;
   entityName: string;
   performedBy: string;
