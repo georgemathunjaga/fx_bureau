@@ -13,12 +13,14 @@ import {
   CheckCircle2,
   Banknote,
   BarChart3,
+  Wallet,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OnboardedBureau } from "@/lib/bureauStore";
 import { cn } from "@/lib/utils";
 import {
@@ -30,6 +32,7 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from "recharts";
+import { AccountBalancesPanel } from "./AccountBalancesPanel";
 
 interface PricePoint {
   time: string;
@@ -186,37 +189,56 @@ export function BureauTradingView({ bureau, onClose }: BureauTradingViewProps) {
         <div>
           <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
             <Activity className="h-5 w-5 text-primary" />
-            {bureau.entityDetails.businessName} - Live Trading
+            {bureau.entityDetails.businessName}
           </h2>
           <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
             <MapPin className="h-3 w-3" />
             {bureau.entityDetails.businessAddress}, {bureau.entityDetails.county}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsLive(!isLive)}
-            className={cn(isLive && "border-success text-success")}
-          >
-            {isLive ? (
-              <>
-                <span className="h-2 w-2 rounded-full bg-success animate-pulse mr-2" />
-                Live
-              </>
-            ) : (
-              <>
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Paused
-              </>
-            )}
-          </Button>
-          <Button variant="ghost" size="icon" onClick={onClose}>
-            <X className="h-5 w-5" />
-          </Button>
-        </div>
+        <Button variant="ghost" size="icon" onClick={onClose}>
+          <X className="h-5 w-5" />
+        </Button>
       </div>
+
+      <Tabs defaultValue="trading" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 mb-4">
+          <TabsTrigger value="trading" className="flex items-center gap-2">
+            <Activity className="h-4 w-4" />
+            Live Trading
+          </TabsTrigger>
+          <TabsTrigger value="accounts" className="flex items-center gap-2">
+            <Wallet className="h-4 w-4" />
+            Account & History
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="accounts" className="space-y-4">
+          <AccountBalancesPanel bureauId={bureau.id} />
+        </TabsContent>
+
+        <TabsContent value="trading" className="space-y-6">
+          {/* Live Controls */}
+          <div className="flex justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsLive(!isLive)}
+              className={cn(isLive && "border-success text-success")}
+            >
+              {isLive ? (
+                <>
+                  <span className="h-2 w-2 rounded-full bg-success animate-pulse mr-2" />
+                  Live
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Paused
+                </>
+              )}
+            </Button>
+          </div>
 
       {/* Live Rate & Stats */}
       <div className="grid gap-4 md:grid-cols-5">
@@ -459,6 +481,9 @@ export function BureauTradingView({ bureau, onClose }: BureauTradingViewProps) {
           </div>
         </ScrollArea>
       </Card>
+
+        </TabsContent>
+      </Tabs>
 
       {/* Bureau Status Footer */}
       <div className="flex items-center justify-between p-4 bg-secondary/30 rounded-lg border border-border">
