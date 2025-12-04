@@ -180,23 +180,23 @@ export function MarketForecastingDashboard() {
               {getVolatilityLabel(volatilityIndex)}
             </Badge>
           </div>
-          <div className="relative h-32 flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="relative h-44 flex items-center justify-center">
+            <ResponsiveContainer width="100%" height="70%">
               <RadialBarChart 
                 cx="50%" 
-                cy="90%" 
-                innerRadius="55%" 
-                outerRadius="90%" 
+                cy="100%" 
+                innerRadius="60%" 
+                outerRadius="95%" 
                 startAngle={180} 
                 endAngle={0} 
-                barSize={12}
+                barSize={10}
                 data={gaugeData}
               >
                 <RadialBar background dataKey="value" cornerRadius={5} />
               </RadialBarChart>
             </ResponsiveContainer>
-            <div className="absolute bottom-2 text-center">
-              <span className={cn("text-3xl font-bold font-mono", getVolatilityColor(volatilityIndex))}>
+            <div className="absolute bottom-6 text-center">
+              <span className={cn("text-2xl font-bold font-mono", getVolatilityColor(volatilityIndex))}>
                 {volatilityIndex.toFixed(0)}
               </span>
               <span className="text-muted-foreground text-xs">/100</span>
@@ -214,23 +214,23 @@ export function MarketForecastingDashboard() {
               marketStressIndex < 60 ? "text-warning" : "text-destructive"
             )} />
           </div>
-          <div className="relative h-32 flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="relative h-44 flex items-center justify-center">
+            <ResponsiveContainer width="100%" height="70%">
               <RadialBarChart 
                 cx="50%" 
-                cy="90%" 
-                innerRadius="55%" 
-                outerRadius="90%" 
+                cy="100%" 
+                innerRadius="60%" 
+                outerRadius="95%" 
                 startAngle={180} 
                 endAngle={0} 
-                barSize={12}
+                barSize={10}
                 data={stressGaugeData}
               >
                 <RadialBar background dataKey="value" cornerRadius={5} />
               </RadialBarChart>
             </ResponsiveContainer>
-            <div className="absolute bottom-2 text-center">
-              <span className={cn("text-3xl font-bold font-mono", getVolatilityColor(marketStressIndex))}>
+            <div className="absolute bottom-6 text-center">
+              <span className={cn("text-2xl font-bold font-mono", getVolatilityColor(marketStressIndex))}>
                 {marketStressIndex.toFixed(0)}
               </span>
               <span className="text-muted-foreground text-xs">/100</span>
