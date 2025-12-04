@@ -169,8 +169,8 @@ export function MarketForecastingDashboard() {
       {/* Key Indicators Row */}
       <div className="grid gap-4 md:grid-cols-4">
         {/* Volatility Index Gauge */}
-        <Card className="p-4 border-border bg-card">
-          <div className="flex items-center justify-between mb-2">
+        <Card className="p-5 border-border bg-card">
+          <div className="flex items-center justify-between mb-3">
             <p className="text-xs text-muted-foreground uppercase tracking-wide">Volatility Index</p>
             <Badge variant="outline" className={cn(
               "text-xs",
@@ -180,22 +180,22 @@ export function MarketForecastingDashboard() {
               {getVolatilityLabel(volatilityIndex)}
             </Badge>
           </div>
-          <div className="relative h-24 flex items-center justify-center">
+          <div className="relative h-32 flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
               <RadialBarChart 
                 cx="50%" 
-                cy="100%" 
-                innerRadius="60%" 
-                outerRadius="100%" 
+                cy="90%" 
+                innerRadius="55%" 
+                outerRadius="90%" 
                 startAngle={180} 
                 endAngle={0} 
-                barSize={10}
+                barSize={12}
                 data={gaugeData}
               >
                 <RadialBar background dataKey="value" cornerRadius={5} />
               </RadialBarChart>
             </ResponsiveContainer>
-            <div className="absolute bottom-0 text-center">
+            <div className="absolute bottom-2 text-center">
               <span className={cn("text-3xl font-bold font-mono", getVolatilityColor(volatilityIndex))}>
                 {volatilityIndex.toFixed(0)}
               </span>
@@ -205,8 +205,8 @@ export function MarketForecastingDashboard() {
         </Card>
 
         {/* Market Stress Index */}
-        <Card className="p-4 border-border bg-card">
-          <div className="flex items-center justify-between mb-2">
+        <Card className="p-5 border-border bg-card">
+          <div className="flex items-center justify-between mb-3">
             <p className="text-xs text-muted-foreground uppercase tracking-wide">Market Stress Index</p>
             <ThermometerSun className={cn(
               "h-4 w-4",
@@ -214,22 +214,22 @@ export function MarketForecastingDashboard() {
               marketStressIndex < 60 ? "text-warning" : "text-destructive"
             )} />
           </div>
-          <div className="relative h-24 flex items-center justify-center">
+          <div className="relative h-32 flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
               <RadialBarChart 
                 cx="50%" 
-                cy="100%" 
-                innerRadius="60%" 
-                outerRadius="100%" 
+                cy="90%" 
+                innerRadius="55%" 
+                outerRadius="90%" 
                 startAngle={180} 
                 endAngle={0} 
-                barSize={10}
+                barSize={12}
                 data={stressGaugeData}
               >
                 <RadialBar background dataKey="value" cornerRadius={5} />
               </RadialBarChart>
             </ResponsiveContainer>
-            <div className="absolute bottom-0 text-center">
+            <div className="absolute bottom-2 text-center">
               <span className={cn("text-3xl font-bold font-mono", getVolatilityColor(marketStressIndex))}>
                 {marketStressIndex.toFixed(0)}
               </span>
