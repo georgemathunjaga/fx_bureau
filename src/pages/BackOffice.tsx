@@ -60,6 +60,7 @@ import { Progress } from "@/components/ui/progress";
 import { AuditTrailPanel } from "@/components/backoffice/AuditTrailPanel";
 import { RoleManagementDialog } from "@/components/backoffice/RoleManagementDialog";
 import { ExportButton } from "@/components/backoffice/ExportButton";
+import { OnboardingDetailPanel } from "@/components/backoffice/OnboardingDetailPanel";
 import { getRoles, deleteRole, Role, availablePermissions } from "@/lib/roleStore";
 import { addAuditLog } from "@/lib/auditStore";
 import { getBureaus, OnboardedBureau } from "@/lib/bureauStore";
@@ -76,7 +77,17 @@ import {
 } from "@/components/ui/alert-dialog";
 
 // Sample data
-const onboardingPipeline = [
+type OnboardingEntity = {
+  id: string;
+  name: string;
+  type: string;
+  stage: string;
+  progress: number;
+  daysInQueue: number;
+  assignedTo: string;
+};
+
+const initialOnboardingPipeline: OnboardingEntity[] = [
   { id: "ONB-001", name: "Monrovia Exchange Ltd", type: "FX Bureau", stage: "NIR Validation", progress: 60, daysInQueue: 2, assignedTo: "John Doe" },
   { id: "ONB-002", name: "MTN Mobile Money", type: "MNO", stage: "AML Check", progress: 80, daysInQueue: 1, assignedTo: "Jane Smith" },
   { id: "ONB-003", name: "Quick Cash FX", type: "FX Bureau", stage: "License Review", progress: 30, daysInQueue: 5, assignedTo: "Mike Johnson" },
@@ -117,6 +128,10 @@ export default function BackOffice() {
   
   // Bureaus from store
   const [bureaus, setBureaus] = useState<OnboardedBureau[]>([]);
+  
+  // Onboarding pipeline state
+  const [onboardingPipeline, setOnboardingPipeline] = useState<OnboardingEntity[]>(initialOnboardingPipeline);
+  const [selectedPipelineEntity, setSelectedPipelineEntity] = useState<OnboardingEntity | null>(null);
 
   useEffect(() => {
     setRoles(getRoles());
@@ -223,6 +238,53 @@ export default function BackOffice() {
     } else {
       toast.info(`Viewing ${bureau.name} - Sample bureau`);
     }
+  };
+
+  const handlePipelineEntityClick = (entity: OnboardingEntity) => {
+    setSelectedPipelineEntity(entity);
+    addAuditLog({
+      action: "view",
+      entityType: "onboarding",
+      entityId: entity.id,
+      entityName: entity.name,
+      performedBy: "CBL Supervisor",
+      details: `Viewed onboarding entity details`,
+    });
+  };
+
+  const handleStageChange = (entityId: string, newStage: string) => {
+    setOnboardingPipeline((prev) =>
+      prev.map((entity) =>
+        entity.id === entityId
+          ? { ...entity, stage: newStage, progress: getProgressForStage(newStage) }
+          : entity
+      )
+    );
+    setSelectedPipelineEntity((prev) =>
+      prev && prev.id === entityId
+        ? { ...prev, stage: newStage, progress: getProgressForStage(newStage) }
+        : prev
+    );
+    addAuditLog({
+      action: "update",
+      entityType: "onboarding",
+      entityId: entityId,
+      entityName: onboardingPipeline.find((e) => e.id === entityId)?.name || entityId,
+      performedBy: "CBL Supervisor",
+      details: `Updated onboarding stage to "${newStage}"`,
+    });
+  };
+
+  const getProgressForStage = (stage: string): number => {
+    const stageProgress: Record<string, number> = {
+      "Document Upload": 15,
+      "License Review": 30,
+      "NIR Validation": 50,
+      "AML Check": 70,
+      "Role Assignment": 85,
+      "Hub Sync": 100,
+    };
+    return stageProgress[stage] || 0;
   };
 
   const stageColors: Record<string, string> = {
@@ -420,7 +482,11 @@ export default function BackOffice() {
                   </TableRow>
                 ) : (
                   filteredPipeline.map((entity) => (
-                    <TableRow key={entity.id} className="border-border">
+                    <TableRow 
+                      key={entity.id} 
+                      className={`border-border cursor-pointer hover:bg-secondary/50 transition-colors ${selectedPipelineEntity?.id === entity.id ? "bg-secondary/50" : ""}`}
+                      onClick={() => handlePipelineEntityClick(entity)}
+                    >
                       <TableCell className="font-mono text-xs text-foreground">{entity.id}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -458,10 +524,10 @@ export default function BackOffice() {
                       <TableCell className="text-muted-foreground">{entity.assignedTo}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="sm" className="h-7 px-2">
+                          <Button variant="ghost" size="sm" className="h-7 px-2" onClick={(e) => { e.stopPropagation(); handlePipelineEntityClick(entity); }}>
                             <Eye className="h-3 w-3" />
                           </Button>
-                          <Button variant="ghost" size="sm" className="h-7 px-2 text-primary">
+                          <Button variant="ghost" size="sm" className="h-7 px-2 text-primary" onClick={(e) => { e.stopPropagation(); handlePipelineEntityClick(entity); }}>
                             <ArrowRight className="h-3 w-3" />
                           </Button>
                         </div>
@@ -472,6 +538,15 @@ export default function BackOffice() {
               </TableBody>
             </Table>
           </div>
+
+          {/* Detail Panel */}
+          {selectedPipelineEntity && (
+            <OnboardingDetailPanel
+              entity={selectedPipelineEntity}
+              onClose={() => setSelectedPipelineEntity(null)}
+              onStageChange={handleStageChange}
+            />
+          )}
 
           {/* Onboarding Workflow Steps */}
           <div className="rounded-xl border border-border bg-card p-5">

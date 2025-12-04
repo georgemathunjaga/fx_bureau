@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EntityType } from "./EntityTypeSelection";
+import { CreditCard } from "lucide-react";
 
 const entityDetailsSchema = z.object({
   businessName: z.string().min(2, "Business name must be at least 2 characters").max(100),
@@ -18,6 +19,12 @@ const entityDetailsSchema = z.object({
   primaryContact: z.string().min(2, "Primary contact name is required").max(100),
   contactEmail: z.string().email("Valid email is required"),
   contactPhone: z.string().min(8, "Valid phone number is required").max(20),
+  // Bank Account Details
+  bankName: z.string().min(2, "Bank name is required").max(100),
+  bankAccountNumber: z.string().min(5, "Account number is required").max(30),
+  bankAccountName: z.string().min(2, "Account holder name is required").max(100),
+  bankBranch: z.string().min(2, "Branch name is required").max(100),
+  swiftCode: z.string().max(20).optional(),
 });
 
 export type EntityDetailsData = z.infer<typeof entityDetailsSchema>;
@@ -35,6 +42,16 @@ const liberianCounties = [
   "Montserrado", "Nimba", "River Cess", "River Gee", "Sinoe"
 ];
 
+const liberianBanks = [
+  "Liberia Bank for Development and Investment (LBDI)",
+  "Ecobank Liberia",
+  "United Bank for Africa (UBA)",
+  "First International Bank",
+  "Global Bank Liberia",
+  "Guaranty Trust Bank (GTBank)",
+  "AccessBank Liberia",
+];
+
 export function EntityDetailsForm({ entityType, defaultValues, onSubmit, formRef }: EntityDetailsFormProps) {
   const form = useForm<EntityDetailsData>({
     resolver: zodResolver(entityDetailsSchema),
@@ -49,6 +66,11 @@ export function EntityDetailsForm({ entityType, defaultValues, onSubmit, formRef
       primaryContact: "",
       contactEmail: "",
       contactPhone: "",
+      bankName: "",
+      bankAccountNumber: "",
+      bankAccountName: "",
+      bankBranch: "",
+      swiftCode: "",
       ...defaultValues,
     },
   });
@@ -231,6 +253,110 @@ export function EntityDetailsForm({ entityType, defaultValues, onSubmit, formRef
                     <FormControl>
                       <Input placeholder="+231 XXX XXX XXX" {...field} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          </div>
+
+          {/* Bank Account Details Section */}
+          <div className="pt-4 border-t border-border">
+            <div className="flex items-center gap-2 mb-4">
+              <CreditCard className="h-4 w-4 text-primary" />
+              <h3 className="text-sm font-semibold text-foreground">Bank Account Details</h3>
+            </div>
+            <p className="text-xs text-muted-foreground mb-4">
+              Provide the bank account where funds will be transferred. This is required for settlement purposes.
+            </p>
+            
+            <div className="grid gap-4 md:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="bankName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Bank Name <span className="text-destructive">*</span></FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select bank" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {liberianBanks.map((bank) => (
+                          <SelectItem key={bank} value={bank}>
+                            {bank}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="bankBranch"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Branch <span className="text-destructive">*</span></FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., Sinkor Branch" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2 mt-4">
+              <FormField
+                control={form.control}
+                name="bankAccountNumber"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Account Number <span className="text-destructive">*</span></FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter account number" {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      For receiving and sending fund transfers
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="bankAccountName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Account Holder Name <span className="text-destructive">*</span></FormLabel>
+                    <FormControl>
+                      <Input placeholder="Name as it appears on account" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2 mt-4">
+              <FormField
+                control={form.control}
+                name="swiftCode"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>SWIFT/BIC Code (Optional)</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., LBDILRMO" {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      Required for international transfers
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
