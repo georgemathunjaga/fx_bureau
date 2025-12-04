@@ -40,7 +40,7 @@ pipelines:
 
             # Apply to the dynamic namespace
             - kubectl -n $NAMESPACE apply -f deployment.yaml
-            - kubectl -n $NAMESPACE apply -f service.yml
+            - kubectl -n $NAMESPACE apply -f service.yaml
 
                      
           services:
