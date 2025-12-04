@@ -19,6 +19,7 @@ import {
   Bell,
   ArrowUpRight,
   ArrowDownRight,
+  Server,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,8 @@ import {
   BarChart,
   Bar,
 } from "recharts";
+import { MarketForecastingDashboard } from "@/components/rates/MarketForecastingDashboard";
+import { SystemHealthMonitor } from "@/components/admin/SystemHealthMonitor";
 
 interface RateHistory {
   time: string;
@@ -319,9 +322,13 @@ export default function RateManagement() {
             <Shield className="h-4 w-4" />
             Intervention Controls
           </TabsTrigger>
-          <TabsTrigger value="analytics" className="gap-2">
+          <TabsTrigger value="forecasting" className="gap-2">
             <TrendingUp className="h-4 w-4" />
-            Analytics & Forecasting
+            Forecasting & Analytics
+          </TabsTrigger>
+          <TabsTrigger value="infrastructure" className="gap-2">
+            <Server className="h-4 w-4" />
+            System Health
           </TabsTrigger>
           <TabsTrigger value="history" className="gap-2">
             <History className="h-4 w-4" />
@@ -678,52 +685,14 @@ export default function RateManagement() {
           </div>
         </TabsContent>
 
-        {/* Analytics Tab */}
-        <TabsContent value="analytics" className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="p-6 border-border bg-card">
-              <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-primary" />
-                Volatility Forecast
-              </h3>
-              <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={volatilityData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                    <XAxis dataKey="time" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} />
-                    <YAxis domain={['dataMin - 2', 'dataMax + 2']} tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} />
-                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }} />
-                    <Line type="monotone" dataKey="upperBand" stroke="hsl(var(--destructive))" strokeDasharray="3 3" dot={false} />
-                    <Line type="monotone" dataKey="lowerBand" stroke="hsl(var(--success))" strokeDasharray="3 3" dot={false} />
-                    <Line type="monotone" dataKey="rate" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="forecast" stroke="hsl(var(--warning))" strokeDasharray="5 5" dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="flex gap-4 mt-4 text-xs">
-                <span className="flex items-center gap-1"><span className="h-2 w-4 bg-primary rounded" /> Actual Rate</span>
-                <span className="flex items-center gap-1"><span className="h-2 w-4 bg-warning rounded" /> Forecast</span>
-                <span className="flex items-center gap-1"><span className="h-2 w-4 bg-destructive rounded" /> Upper Limit</span>
-                <span className="flex items-center gap-1"><span className="h-2 w-4 bg-success rounded" /> Lower Limit</span>
-              </div>
-            </Card>
+        {/* Forecasting & Analytics Tab */}
+        <TabsContent value="forecasting" className="space-y-6">
+          <MarketForecastingDashboard />
+        </TabsContent>
 
-            <Card className="p-6 border-border bg-card">
-              <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-primary" />
-                Trading Volume Distribution
-              </h3>
-              <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={rateHistory.slice(-12)} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                    <XAxis dataKey="time" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} />
-                    <YAxis tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} tickFormatter={(v) => `$${(v/1000).toFixed(0)}K`} />
-                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }} formatter={(v: number) => [`$${(v/1000).toFixed(1)}K`, 'Volume']} />
-                    <Bar dataKey="volume" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </Card>
-          </div>
+        {/* System Health Tab */}
+        <TabsContent value="infrastructure" className="space-y-6">
+          <SystemHealthMonitor />
         </TabsContent>
 
         {/* History Tab */}
