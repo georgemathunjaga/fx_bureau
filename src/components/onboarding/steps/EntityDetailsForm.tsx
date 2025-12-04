@@ -14,7 +14,7 @@ const entityDetailsSchema = z.object({
   licenseExpiryDate: z.string().min(1, "License expiry date is required"),
   businessAddress: z.string().min(10, "Full business address is required").max(200),
   county: z.string().min(1, "County is required"),
-  gpsCoordinates: z.string().optional(),
+  gpsCoordinates: z.string().min(5, "GPS coordinates are required for compliance verification").max(50),
   primaryContact: z.string().min(2, "Primary contact name is required").max(100),
   contactEmail: z.string().email("Valid email is required"),
   contactPhone: z.string().min(8, "Valid phone number is required").max(20),
@@ -178,12 +178,12 @@ export function EntityDetailsForm({ entityType, defaultValues, onSubmit, formRef
               name="gpsCoordinates"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>GPS Coordinates (Optional)</FormLabel>
+                  <FormLabel>GPS Coordinates <span className="text-destructive">*</span></FormLabel>
                   <FormControl>
                     <Input placeholder="e.g., 6.3156, -10.8074" {...field} />
                   </FormControl>
                   <FormDescription>
-                    Will be captured during verification
+                    Required for geolocation compliance tracking
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

@@ -19,7 +19,6 @@ import {
   Bell,
   ArrowUpRight,
   ArrowDownRight,
-  Server,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -64,7 +63,6 @@ import {
   Bar,
 } from "recharts";
 import { MarketForecastingDashboard } from "@/components/rates/MarketForecastingDashboard";
-import { SystemHealthMonitor } from "@/components/admin/SystemHealthMonitor";
 
 interface RateHistory {
   time: string;
@@ -325,10 +323,6 @@ export default function RateManagement() {
           <TabsTrigger value="forecasting" className="gap-2">
             <TrendingUp className="h-4 w-4" />
             Forecasting & Analytics
-          </TabsTrigger>
-          <TabsTrigger value="infrastructure" className="gap-2">
-            <Server className="h-4 w-4" />
-            System Health
           </TabsTrigger>
           <TabsTrigger value="history" className="gap-2">
             <History className="h-4 w-4" />
@@ -688,11 +682,6 @@ export default function RateManagement() {
         {/* Forecasting & Analytics Tab */}
         <TabsContent value="forecasting" className="space-y-6">
           <MarketForecastingDashboard />
-        </TabsContent>
-
-        {/* System Health Tab */}
-        <TabsContent value="infrastructure" className="space-y-6">
-          <SystemHealthMonitor />
         </TabsContent>
 
         {/* History Tab */}

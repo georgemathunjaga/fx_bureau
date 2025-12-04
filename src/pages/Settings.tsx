@@ -66,6 +66,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { SystemHealthMonitor } from "@/components/admin/SystemHealthMonitor";
+import { IntegrationHealthSheet } from "@/components/settings/IntegrationHealthSheet";
 
 // Sample data
 const complianceRules = [
@@ -84,7 +86,15 @@ const systemRoles = [
   { id: "ROLE-005", name: "Viewer", users: 24, permissions: ["view_dashboard", "view_reports"], level: "restricted" },
 ];
 
-const integrations = [
+const integrations: Array<{
+  id: string;
+  name: string;
+  type: string;
+  endpoint: string;
+  status: "active" | "warning" | "inactive";
+  latency: string;
+  lastCheck: string;
+}> = [
   { id: "INT-001", name: "National Payment System", type: "Payment", endpoint: "nps.cbl.gov.lr", status: "active", latency: "45ms", lastCheck: "2 min ago" },
   { id: "INT-002", name: "NIR Registry", type: "Identity", endpoint: "api.nir.gov.lr", status: "active", latency: "120ms", lastCheck: "1 min ago" },
   { id: "INT-003", name: "MTN Mobile Money", type: "MNO", endpoint: "api.mtn.com.lr", status: "active", latency: "85ms", lastCheck: "3 min ago" },
@@ -104,6 +114,13 @@ export default function Settings() {
   const [rateLimit, setRateLimit] = useState([2]);
   const [geoTolerance, setGeoTolerance] = useState([100]);
   const [pendingApproval, setPendingApproval] = useState(false);
+  const [selectedIntegration, setSelectedIntegration] = useState<typeof integrations[0] | null>(null);
+  const [integrationSheetOpen, setIntegrationSheetOpen] = useState(false);
+
+  const handleIntegrationClick = (integration: typeof integrations[0]) => {
+    setSelectedIntegration(integration);
+    setIntegrationSheetOpen(true);
+  };
 
   return (
     <div className="space-y-6">
@@ -643,7 +660,11 @@ export default function Settings() {
               </TableHeader>
               <TableBody>
                 {integrations.map((int) => (
-                  <TableRow key={int.id} className="border-border">
+                  <TableRow 
+                    key={int.id} 
+                    className="border-border cursor-pointer hover:bg-secondary/50"
+                    onClick={() => handleIntegrationClick(int)}
+                  >
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
@@ -690,7 +711,7 @@ export default function Settings() {
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">{int.lastCheck}</TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="sm" className="h-7 px-2">
+                      <Button variant="ghost" size="sm" className="h-7 px-2" onClick={(e) => e.stopPropagation()}>
                         <SettingsIcon className="h-3 w-3" />
                       </Button>
                     </TableCell>
@@ -794,6 +815,22 @@ export default function Settings() {
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* System Health Section */}
+          <div className="rounded-xl border border-border bg-card p-4">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Server className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-foreground">System Health Monitor</h3>
+                  <p className="text-xs text-muted-foreground">Infrastructure nodes, services status, and disaster recovery</p>
+                </div>
+              </div>
+            </div>
+            <SystemHealthMonitor />
           </div>
         </TabsContent>
 
@@ -932,6 +969,13 @@ export default function Settings() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Integration Health Sheet */}
+      <IntegrationHealthSheet
+        integration={selectedIntegration}
+        open={integrationSheetOpen}
+        onOpenChange={setIntegrationSheetOpen}
+      />
     </div>
   );
 }
