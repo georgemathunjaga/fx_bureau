@@ -9,7 +9,9 @@ import {
   Building2,
   AlertTriangle,
   TrendingUp,
-  UserPlus
+  UserPlus,
+  Activity,
+  Landmark
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -28,8 +30,10 @@ const navItems: NavItem[] = [
   { icon: Shield, label: "Compliance", href: "/compliance", badge: 3 },
   { icon: AlertTriangle, label: "Alerts", href: "/alerts", badge: 7 },
   { icon: Users, label: "FX Bureaus", href: "/bureaus" },
+  { icon: Landmark, label: "Settlement", href: "/settlement" },
   { icon: Building2, label: "Back Office", href: "/backoffice" },
   { icon: FileText, label: "Reports", href: "/reports" },
+  { icon: Activity, label: "System Health", href: "/system-health" },
   { icon: Settings, label: "Settings", href: "/settings" },
 ];
 

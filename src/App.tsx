@@ -18,6 +18,8 @@ import Reports from "./pages/Reports";
 import BackOffice from "./pages/BackOffice";
 import Settings from "./pages/Settings";
 import Alerts from "./pages/Alerts";
+import SystemHealth from "./pages/SystemHealth";
+import Settlement from "./pages/Settlement";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -43,6 +45,8 @@ const App = () => (
                 <Route path="/backoffice" element={<BackOffice />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/alerts" element={<Alerts />} />
+                <Route path="/system-health" element={<SystemHealth />} />
+                <Route path="/settlement" element={<Settlement />} />
               </Route>
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />

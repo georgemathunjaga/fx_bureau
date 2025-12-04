@@ -66,7 +66,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { SystemHealthMonitor } from "@/components/admin/SystemHealthMonitor";
+
 import { IntegrationHealthSheet } from "@/components/settings/IntegrationHealthSheet";
 
 // Sample data
@@ -817,21 +817,6 @@ export default function Settings() {
             </div>
           </div>
 
-          {/* System Health Section */}
-          <div className="rounded-xl border border-border bg-card p-4">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Server className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-foreground">System Health Monitor</h3>
-                  <p className="text-xs text-muted-foreground">Infrastructure nodes, services status, and disaster recovery</p>
-                </div>
-              </div>
-            </div>
-            <SystemHealthMonitor />
-          </div>
         </TabsContent>
 
         {/* Preferences Tab */}
