@@ -1,0 +1,54 @@
+pipelines:
+  branches:
+    dev:
+      - step:
+          name: Deploy to Registry
+          image: alpine/doctl:latest
+          caches:
+            - node
+            - docker
+          script:
+            # Set Vite environment
+            - export VITE_ENV=dev
+
+            # Dynamic namespace (example patterns available below)
+            - export NAMESPACE=cbl-fx
+
+            # Image name
+            - export IMAGE_NAME=cbl-demo-frontend:$(echo $BITBUCKET_COMMIT | head -c7)
+            - export TAG=registry.digitalocean.com/tracom-registry/${IMAGE_NAME}
+
+            # Authenticate
+            - doctl auth init -t $DIGITALOCEAN_ACCESS_TOKEN
+
+            # Build Docker image for Vite (remove UMI build args)
+            - docker build . -t ${TAG}
+            
+            # Push
+            - doctl registry login --expiry-seconds 1200
+            - docker push ${TAG}
+
+            # Inject image + env into manifest
+            - sed -i "s|<IMAGE>|${TAG}|" deployment.yaml
+            - sed -i "s|<env>|${VITE_ENV}|g" deployment.yaml
+
+            # K8s access
+            - doctl kubernetes cluster kubeconfig save --expiry-seconds 600 tracom-internal-cluster
+
+            # 🔥 Create namespace dynamically if missing
+            - kubectl get namespace $NAMESPACE || kubectl create namespace $NAMESPACE
+
+            # Apply to the dynamic namespace
+            - kubectl -n $NAMESPACE apply -f deployment.yaml
+            - kubectl -n $NAMESPACE apply -f service.yml
+
+                     
+          services:
+            - docker
+options:
+  docker: true #enabling docker daemon
+  size: 2x #doubling memory size of the entire pipe
+definitions:
+  services:
+    docker:
+      memory: 4096 #added memory so the container doesn't hang
