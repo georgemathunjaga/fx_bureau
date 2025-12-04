@@ -713,6 +713,193 @@ Bureau Device → Local Queue → Sync on Reconnect → Platform Validation
 
 ---
 
-*Document Version: 1.0*  
+## Appendix A: Comprehensive Requirements Specification
+
+This appendix contains the complete design requirements specification for the CBL Electronic FX Trading and Monitoring Platform.
+
+### Platform Overview
+
+The platform must be a **secure, scalable, and regulatory-compliant solution** designed to serve as the mandatory integration point for all licensed FX bureaus, banks, and Mobile Network Operators (MNOs) to execute buy/sell transactions in real-time.
+
+---
+
+### I. Core Objectives & Functional Modules
+
+The system must primarily function as a **Centralized Trading Hub** and a **Regulatory Oversight Tool**.
+
+#### A. Centralized Trading Hub
+
+| Requirement | Description |
+|-------------|-------------|
+| Mandatory Integration | Integration point for all licensed FX bureaus to execute buy/sell transactions |
+| Real-time Execution | Support real-time execution, matching, and settlement of transactions |
+| Transaction Data Capture | Capture detailed transaction data: Transaction ID, currencies involved (USD/LRD), rate applied, type (Buy/Sell), amount, GPS coordinates, timestamp, bureau identifier, and customer verification status |
+| Offline Queue | Include an offline transaction queue to allow transactions to continue during temporary network outages, updating in batch when connectivity is restored |
+
+#### B. Back Office & Onboarding
+
+| Requirement | Description |
+|-------------|-------------|
+| Multi-step Registration | Implement a multi-step registration process for new entities (Bureau/Bank/MNO) |
+| KYC/KYB Support | Support KYC/KYB onboarding and verification for FX bureaus and MNOs |
+| License Management | Manage license status and operational lifecycle (Registration → Approval → Active Trading) |
+
+#### C. Electronic Receipt System
+
+| Requirement | Description |
+|-------------|-------------|
+| Auto-generation | Auto-generation of digital receipts for all transactions |
+| Immutable Audit Trail | Maintain an immutable audit trail with timestamps, parties involved, and transaction details |
+
+---
+
+### II. Regulatory Oversight and Compliance
+
+The platform must provide the CBL Supervisor with **full visibility** and the **authority to intervene**.
+
+#### A. Regulatory Dashboard
+
+| Requirement | Description |
+|-------------|-------------|
+| Real-time Monitoring | Provide the CBL access to monitor all transactions, FX bureau activities, and locations in real time |
+| Key Metrics Display | Must display key performance metrics, live exchange rate panel, and compliance alerts summary |
+
+#### B. Compliance Enforcement
+
+| Requirement | Description |
+|-------------|-------------|
+| Configurable Rules Engine | Utilize a configurable rules engine to enforce CBL forex regulations |
+| Real-time Intervention | Provide real-time intervention capabilities exclusive to CBL Supervisors, such as the ability to freeze suspicious accounts or halt transactions |
+
+#### C. AML/CFT Safeguards
+
+| Requirement | Description |
+|-------------|-------------|
+| Automated Monitoring | Implement automated transaction monitoring for illicit patterns |
+| FIU Integration | Integrate with national financial intelligence systems |
+
+#### D. Alerts Center
+
+| Requirement | Description |
+|-------------|-------------|
+| Automated Alerts | Generate automated alerts for AML/CFT risks, compliance breaches, suspicious activities, Geolocation Mismatch, Rate Anomaly, and suspicious Volume Thresholds |
+
+---
+
+### III. Data, Analytics, and Rate Management
+
+The system must provide **timely data for monetary policy formulation**.
+
+#### A. Rate Management
+
+| Requirement | Description |
+|-------------|-------------|
+| Automated Calculation | Automated daily exchange rate calculation based on aggregated platform transaction data |
+| Manual Stabilization | Allow CBL to manually input Stabilization Rates for market regulation and configure rate bands/fluctuation limits |
+
+#### B. Data & Analytics
+
+| Requirement | Description |
+|-------------|-------------|
+| Real-time Dashboards | Provide real-time dashboards for market liquidity, transaction volumes, and rate trends |
+| Forecasting Tools | Include forecasting tools to anticipate volatility and market risks |
+
+#### C. Reporting
+
+| Requirement | Description |
+|-------------|-------------|
+| Unified Reporting | Offer unified reporting across bureaus, banks, and MNOs |
+| Automated Submissions | Support automated regulatory submissions and data exports for policy-making |
+
+#### D. Market Stabilization Tools
+
+| Requirement | Description |
+|-------------|-------------|
+| Policy Data Feeds | Provide data feeds to inform CBL monetary policy decisions |
+
+---
+
+### IV. Integration and Security Technical Requirements
+
+The platform must be **robustly integrated with national systems** and ensure **high security standards**.
+
+#### A. External Integrations
+
+| Requirement | Description |
+|-------------|-------------|
+| National Payment System | API connectivity to Liberia's national payment system for electronic LRD settlements (payments/receipts) |
+| NIR Integration | API integration with Liberia National Identification Registry (NIR) for mandatory ID validation and biometric authentication of end-users |
+| MNO Integration | Seamless integration with MNOs to track FX-related mobile transactions and report rates/transactions |
+| Future-proof Architecture | Future-proof architecture for integration with tax/reporting systems |
+
+#### B. Geolocation
+
+| Requirement | Description |
+|-------------|-------------|
+| GPS Tracking | GPS-enabled geolocation tracking for all transactions |
+| Location Flagging | Flag transactions if the location is different from what was registered for the bureau |
+
+#### C. Security & Access
+
+| Requirement | Description |
+|-------------|-------------|
+| Role-based Permissions | Implement role-based permissions (CBL supervisors, FX bureau operators, MNOs) |
+| Licensed Entities Only | Restrict transactions to licensed entities only |
+| End-to-end Encryption | Implement end-to-end encryption for all data and communications (using TLS certificates) |
+
+#### D. Resilience
+
+| Requirement | Description |
+|-------------|-------------|
+| 24/7 Uptime | Ensure 24/7 uptime with failover mechanisms |
+| Scalable Architecture | Maintain scalable architecture to handle peak transaction volumes nationwide |
+
+---
+
+### V. Training and Support
+
+The platform must support **user proficiency** and **rapid issue resolution**.
+
+#### A. Training Module
+
+| Requirement | Description |
+|-------------|-------------|
+| Integrated Portal | Integrated training portal for FX bureau operators covering compliance and platform use |
+
+#### B. Support
+
+| Requirement | Description |
+|-------------|-------------|
+| Ticketing System | Technical support ticketing system (e.g., Jira) for rapid issue resolution |
+
+#### C. Documentation
+
+| Requirement | Description |
+|-------------|-------------|
+| Technical Materials | Deliver technical manuals, user guides, and compliance reports |
+
+---
+
+### Requirements Traceability Matrix
+
+| Module | Requirements Addressed | Status |
+|--------|------------------------|--------|
+| Dashboard | II.A (Real-time Monitoring, Key Metrics) | ✅ Implemented |
+| Trading Hub | I.A (All requirements) | ✅ Implemented |
+| FX Bureaus | I.B (License Management), IV.B (Location Flagging) | ✅ Implemented |
+| Compliance | II.B, II.C, II.D (All requirements) | ✅ Implemented |
+| Rate Management | III.A, III.D (All requirements) | ✅ Implemented |
+| Market Forecasting | III.B (Forecasting Tools) | ✅ Implemented |
+| Alerts | II.D (Automated Alerts) | ✅ Implemented |
+| Reports | III.C (All requirements) | ✅ Implemented |
+| Back Office | I.B, I.C (All requirements) | ✅ Implemented |
+| Onboarding | I.B (Multi-step Registration, KYC/KYB) | ✅ Implemented |
+| Settings | IV.C (Security Settings) | ✅ Implemented |
+| System Health | IV.D (Resilience Monitoring) | ✅ Implemented |
+| Training Portal | V.A (Integrated Portal) | ✅ Implemented |
+
+---
+
+*Document Version: 1.1*  
 *Last Updated: December 2024*  
 *CBL Electronic FX Trading and Monitoring Platform*
