@@ -14,16 +14,228 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      bureau_currency_accounts: {
+        Row: {
+          available_balance: number
+          balance: number
+          bureau_id: string
+          created_at: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          id: string
+          maximum_threshold: number | null
+          minimum_threshold: number | null
+          updated_at: string
+        }
+        Insert: {
+          available_balance?: number
+          balance?: number
+          bureau_id: string
+          created_at?: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          id?: string
+          maximum_threshold?: number | null
+          minimum_threshold?: number | null
+          updated_at?: string
+        }
+        Update: {
+          available_balance?: number
+          balance?: number
+          bureau_id?: string
+          created_at?: string
+          currency?: Database["public"]["Enums"]["currency_code"]
+          id?: string
+          maximum_threshold?: number | null
+          minimum_threshold?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      daily_currency_summaries: {
+        Row: {
+          bureau_id: string
+          closing_balance: number
+          created_at: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          id: string
+          opening_balance: number
+          purchase_count: number
+          sale_count: number
+          summary_date: string
+          total_purchases: number
+          total_sales: number
+          updated_at: string
+        }
+        Insert: {
+          bureau_id: string
+          closing_balance?: number
+          created_at?: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          id?: string
+          opening_balance?: number
+          purchase_count?: number
+          sale_count?: number
+          summary_date?: string
+          total_purchases?: number
+          total_sales?: number
+          updated_at?: string
+        }
+        Update: {
+          bureau_id?: string
+          closing_balance?: number
+          created_at?: string
+          currency?: Database["public"]["Enums"]["currency_code"]
+          id?: string
+          opening_balance?: number
+          purchase_count?: number
+          sale_count?: number
+          summary_date?: string
+          total_purchases?: number
+          total_sales?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      fx_transactions: {
+        Row: {
+          bureau_id: string
+          completed_at: string | null
+          created_at: string
+          customer_verification_status: string | null
+          exchange_rate: number
+          from_amount: number
+          from_currency: Database["public"]["Enums"]["currency_code"]
+          gps_latitude: number | null
+          gps_longitude: number | null
+          id: string
+          location_verified: boolean | null
+          notes: string | null
+          operator_id: string | null
+          status: Database["public"]["Enums"]["transaction_status"]
+          to_amount: number
+          to_currency: Database["public"]["Enums"]["currency_code"]
+          transaction_id: string
+          transaction_type: Database["public"]["Enums"]["transaction_type"]
+        }
+        Insert: {
+          bureau_id: string
+          completed_at?: string | null
+          created_at?: string
+          customer_verification_status?: string | null
+          exchange_rate: number
+          from_amount: number
+          from_currency: Database["public"]["Enums"]["currency_code"]
+          gps_latitude?: number | null
+          gps_longitude?: number | null
+          id?: string
+          location_verified?: boolean | null
+          notes?: string | null
+          operator_id?: string | null
+          status?: Database["public"]["Enums"]["transaction_status"]
+          to_amount: number
+          to_currency: Database["public"]["Enums"]["currency_code"]
+          transaction_id: string
+          transaction_type: Database["public"]["Enums"]["transaction_type"]
+        }
+        Update: {
+          bureau_id?: string
+          completed_at?: string | null
+          created_at?: string
+          customer_verification_status?: string | null
+          exchange_rate?: number
+          from_amount?: number
+          from_currency?: Database["public"]["Enums"]["currency_code"]
+          gps_latitude?: number | null
+          gps_longitude?: number | null
+          id?: string
+          location_verified?: boolean | null
+          notes?: string | null
+          operator_id?: string | null
+          status?: Database["public"]["Enums"]["transaction_status"]
+          to_amount?: number
+          to_currency?: Database["public"]["Enums"]["currency_code"]
+          transaction_id?: string
+          transaction_type?: Database["public"]["Enums"]["transaction_type"]
+        }
+        Relationships: []
+      }
+      liquidity_alerts: {
+        Row: {
+          alert_type: string
+          bureau_id: string
+          created_at: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          current_balance: number | null
+          id: string
+          is_resolved: boolean | null
+          message: string
+          resolved_at: string | null
+          resolved_by: string | null
+          severity: string
+          threshold_value: number | null
+        }
+        Insert: {
+          alert_type: string
+          bureau_id: string
+          created_at?: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          current_balance?: number | null
+          id?: string
+          is_resolved?: boolean | null
+          message: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          threshold_value?: number | null
+        }
+        Update: {
+          alert_type?: string
+          bureau_id?: string
+          created_at?: string
+          currency?: Database["public"]["Enums"]["currency_code"]
+          current_balance?: number | null
+          id?: string
+          is_resolved?: boolean | null
+          message?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          threshold_value?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      check_liquidity_thresholds: {
+        Args: {
+          p_bureau_id: string
+          p_currency: Database["public"]["Enums"]["currency_code"]
+        }
+        Returns: undefined
+      }
+      process_fx_transaction: {
+        Args: {
+          p_bureau_id: string
+          p_exchange_rate: number
+          p_from_amount: number
+          p_from_currency: Database["public"]["Enums"]["currency_code"]
+          p_gps_latitude?: number
+          p_gps_longitude?: number
+          p_operator_id?: string
+          p_to_amount: number
+          p_to_currency: Database["public"]["Enums"]["currency_code"]
+          p_transaction_id: string
+          p_transaction_type: Database["public"]["Enums"]["transaction_type"]
+        }
+        Returns: Json
+      }
     }
     Enums: {
-      [_ in never]: never
+      currency_code: "USD" | "EUR" | "GBP" | "LRD"
+      transaction_status: "pending" | "completed" | "failed" | "flagged"
+      transaction_type: "buy" | "sell"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +362,10 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      currency_code: ["USD", "EUR", "GBP", "LRD"],
+      transaction_status: ["pending", "completed", "failed", "flagged"],
+      transaction_type: ["buy", "sell"],
+    },
   },
 } as const

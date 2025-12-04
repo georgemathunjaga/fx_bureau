@@ -18,7 +18,8 @@ import {
   Send,
   Download,
   Globe,
-  Zap
+  Zap,
+  Wallet
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useFXTransactions, FXTransaction } from "@/hooks/useFXTransactions";
+import { useCurrencyAccounts, CurrencyCode } from "@/hooks/useCurrencyAccounts";
+import { getBureaus, OnboardedBureau } from "@/lib/bureauStore";
 
 interface PendingTransaction {
   id: string;
@@ -48,17 +52,33 @@ export default function TradingHub() {
   const [currentRate, setCurrentRate] = useState(192.45);
   const [lastSync, setLastSync] = useState(new Date());
   const [transactionType, setTransactionType] = useState<"buy" | "sell">("buy");
-  const [fromCurrency, setFromCurrency] = useState("USD");
-  const [toCurrency, setToCurrency] = useState("LRD");
+  const [fromCurrency, setFromCurrency] = useState<CurrencyCode>("USD");
+  const [toCurrency, setToCurrency] = useState<CurrencyCode>("LRD");
   const [amount, setAmount] = useState("");
   const [convertedAmount, setConvertedAmount] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
   const [geoVerified, setGeoVerified] = useState(true);
   const [nirVerified, setNirVerified] = useState(true);
   const [offlineQueue, setOfflineQueue] = useState<PendingTransaction[]>([]);
-  const [recentTransactions, setRecentTransactions] = useState<PendingTransaction[]>([]);
   const [showReceipt, setShowReceipt] = useState(false);
-  const [lastTransaction, setLastTransaction] = useState<PendingTransaction | null>(null);
+  const [lastTransaction, setLastTransaction] = useState<FXTransaction | null>(null);
+  
+  // Selected bureau for trading
+  const [bureaus, setBureaus] = useState<OnboardedBureau[]>([]);
+  const [selectedBureauId, setSelectedBureauId] = useState<string>("");
+
+  // Database hooks
+  const { transactions, executeTransaction, getRecentTransactions } = useFXTransactions(selectedBureauId || undefined);
+  const { accounts, getAccountByCurrency } = useCurrencyAccounts(selectedBureauId || undefined);
+
+  // Load bureaus on mount
+  useEffect(() => {
+    const loadedBureaus = getBureaus().filter(b => b.status === "active");
+    setBureaus(loadedBureaus);
+    if (loadedBureaus.length > 0 && !selectedBureauId) {
+      setSelectedBureauId(loadedBureaus[0].id);
+    }
+  }, []);
 
   // Simulate rate updates
   useEffect(() => {
@@ -90,15 +110,20 @@ export default function TradingHub() {
     setToCurrency(fromCurrency);
   };
 
-  const generateTransactionId = () => {
-    return `TXN-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
-  };
-
   const handleExecuteTransaction = async () => {
     if (!amount || parseFloat(amount) <= 0) {
       toast({
         title: "Invalid Amount",
         description: "Please enter a valid transaction amount.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!selectedBureauId) {
+      toast({
+        title: "No Bureau Selected",
+        description: "Please select a bureau to execute transactions.",
         variant: "destructive",
       });
       return;
@@ -115,27 +140,50 @@ export default function TradingHub() {
 
     setIsProcessing(true);
 
+    const numAmount = parseFloat(amount);
     const transaction: PendingTransaction = {
-      id: generateTransactionId(),
+      id: `TXN-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
       type: transactionType,
       fromCurrency,
       toCurrency,
-      amount: parseFloat(amount),
+      amount: numAmount,
       rate: currentRate,
       timestamp: new Date(),
     };
 
-    // Simulate processing delay
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
     if (isOnline) {
-      setRecentTransactions(prev => [transaction, ...prev].slice(0, 10));
-      setLastTransaction(transaction);
-      setShowReceipt(true);
-      toast({
-        title: "Transaction Completed",
-        description: `${transactionType === "buy" ? "Bought" : "Sold"} ${amount} ${fromCurrency} at rate ${currentRate.toFixed(2)}`,
+      // Execute via database
+      const result = await executeTransaction({
+        bureauId: selectedBureauId,
+        transactionType,
+        fromCurrency,
+        toCurrency,
+        fromAmount: numAmount,
+        toAmount: convertedAmount,
+        exchangeRate: currentRate,
+        operatorId: "operator-001",
+        gpsLatitude: 6.3156,
+        gpsLongitude: -10.8074,
       });
+
+      if (result.success) {
+        // Fetch the latest transaction for receipt
+        const recent = getRecentTransactions(1);
+        if (recent.length > 0) {
+          setLastTransaction(recent[0]);
+        }
+        setShowReceipt(true);
+        toast({
+          title: "Transaction Completed",
+          description: `${transactionType === "buy" ? "Bought" : "Sold"} ${amount} ${fromCurrency} at rate ${currentRate.toFixed(2)}`,
+        });
+      } else {
+        toast({
+          title: "Transaction Failed",
+          description: result.error || "Unable to process transaction",
+          variant: "destructive",
+        });
+      }
     } else {
       setOfflineQueue(prev => [...prev, transaction]);
       toast({
@@ -149,17 +197,29 @@ export default function TradingHub() {
   };
 
   const syncOfflineTransactions = async () => {
-    if (offlineQueue.length === 0) return;
+    if (offlineQueue.length === 0 || !selectedBureauId) return;
     
     setIsProcessing(true);
-    await new Promise(resolve => setTimeout(resolve, 1500));
     
-    setRecentTransactions(prev => [...offlineQueue, ...prev].slice(0, 20));
+    let successCount = 0;
+    for (const tx of offlineQueue) {
+      const result = await executeTransaction({
+        bureauId: selectedBureauId,
+        transactionType: tx.type,
+        fromCurrency: tx.fromCurrency as CurrencyCode,
+        toCurrency: tx.toCurrency as CurrencyCode,
+        fromAmount: tx.amount,
+        toAmount: tx.type === "buy" ? tx.amount * tx.rate : tx.amount / tx.rate,
+        exchangeRate: tx.rate,
+      });
+      if (result.success) successCount++;
+    }
+    
     setOfflineQueue([]);
     
     toast({
       title: "Sync Complete",
-      description: `${offlineQueue.length} queued transactions have been processed.`,
+      description: `${successCount} of ${offlineQueue.length} queued transactions have been processed.`,
     });
     setIsProcessing(false);
   };
@@ -171,6 +231,14 @@ export default function TradingHub() {
       minimumFractionDigits: 2,
     }).format(value).replace("$", currency === "LRD" ? "L$" : "$");
   };
+
+  const selectedBureau = bureaus.find(b => b.id === selectedBureauId);
+
+  // Get current balance for from currency
+  const fromCurrencyAccount = getAccountByCurrency(fromCurrency);
+  const fromBalance = fromCurrencyAccount?.balance || 0;
+
+  const recentTransactions = getRecentTransactions(10);
 
   return (
     <>
@@ -186,6 +254,20 @@ export default function TradingHub() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          {/* Bureau Selector */}
+          <Select value={selectedBureauId} onValueChange={setSelectedBureauId}>
+            <SelectTrigger className="w-[200px]">
+              <SelectValue placeholder="Select Bureau" />
+            </SelectTrigger>
+            <SelectContent>
+              {bureaus.map(bureau => (
+                <SelectItem key={bureau.id} value={bureau.id}>
+                  {bureau.entityDetails.businessName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          
           {/* Connection Status */}
           <Button
             variant="outline"
@@ -224,7 +306,20 @@ export default function TradingHub() {
               <p className="text-xs text-muted-foreground">Licensed Entity</p>
               <p className="text-sm font-medium text-foreground flex items-center gap-1">
                 <CheckCircle2 className="h-3 w-3 text-success" />
-                Category A Bureau Verified
+                {selectedBureau ? `Category ${selectedBureau.licenseCategory} Bureau` : "Select Bureau"}
+              </p>
+            </div>
+          </div>
+
+          {/* Available Balance */}
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-lg bg-primary/20 flex items-center justify-center">
+              <Wallet className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">{fromCurrency} Balance</p>
+              <p className="text-sm font-medium text-foreground font-mono">
+                {formatCurrency(fromBalance, fromCurrency)}
               </p>
             </div>
           </div>
@@ -384,7 +479,7 @@ export default function TradingHub() {
                   {transactionType === "buy" ? "Customer Pays" : "Customer Receives"}
                 </Label>
                 <div className="flex gap-2">
-                  <Select value={fromCurrency} onValueChange={setFromCurrency}>
+                  <Select value={fromCurrency} onValueChange={(v) => setFromCurrency(v as CurrencyCode)}>
                     <SelectTrigger className="w-24">
                       <SelectValue />
                     </SelectTrigger>
@@ -403,6 +498,9 @@ export default function TradingHub() {
                     className="flex-1 text-lg font-mono"
                   />
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  Available: {formatCurrency(fromBalance, fromCurrency)}
+                </p>
               </div>
 
               {/* To Currency */}
@@ -411,7 +509,7 @@ export default function TradingHub() {
                   {transactionType === "buy" ? "Customer Receives" : "Customer Pays"}
                 </Label>
                 <div className="flex gap-2">
-                  <Select value={toCurrency} onValueChange={setToCurrency}>
+                  <Select value={toCurrency} onValueChange={(v) => setToCurrency(v as CurrencyCode)}>
                     <SelectTrigger className="w-24">
                       <SelectValue />
                     </SelectTrigger>
@@ -444,7 +542,7 @@ export default function TradingHub() {
             <Button
               className="w-full mt-6 h-12 text-lg"
               onClick={handleExecuteTransaction}
-              disabled={isProcessing || !amount || !geoVerified}
+              disabled={isProcessing || !amount || !geoVerified || !selectedBureauId}
             >
               {isProcessing ? (
                 <>
@@ -487,21 +585,21 @@ export default function TradingHub() {
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Transaction ID</span>
-                  <span className="font-mono font-semibold">{lastTransaction.id}</span>
+                  <span className="font-mono font-semibold">{lastTransaction.transaction_id}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Type</span>
-                  <Badge className={lastTransaction.type === "buy" ? "bg-success/20 text-success" : "bg-chart-1/20 text-chart-1"}>
-                    {lastTransaction.type.toUpperCase()}
+                  <Badge className={lastTransaction.transaction_type === "buy" ? "bg-success/20 text-success" : "bg-chart-1/20 text-chart-1"}>
+                    {lastTransaction.transaction_type.toUpperCase()}
                   </Badge>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Amount</span>
-                  <span className="font-semibold">{formatCurrency(lastTransaction.amount, lastTransaction.fromCurrency)}</span>
+                  <span className="font-semibold">{formatCurrency(lastTransaction.from_amount, lastTransaction.from_currency)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Rate Applied</span>
-                  <span className="font-mono">{lastTransaction.rate.toFixed(2)}</span>
+                  <span className="font-mono">{lastTransaction.exchange_rate.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Settlement Status</span>
@@ -589,27 +687,27 @@ export default function TradingHub() {
                         <div className="flex items-center gap-2">
                           <div className={cn(
                             "h-8 w-8 rounded-full flex items-center justify-center",
-                            tx.type === "buy" ? "bg-success/20" : "bg-chart-1/20"
+                            tx.transaction_type === "buy" ? "bg-success/20" : "bg-chart-1/20"
                           )}>
-                            {tx.type === "buy" ? (
+                            {tx.transaction_type === "buy" ? (
                               <ArrowDownRight className="h-4 w-4 text-success" />
                             ) : (
                               <ArrowUpRight className="h-4 w-4 text-chart-1" />
                             )}
                           </div>
                           <div>
-                            <p className="text-sm font-medium capitalize">{tx.type} {tx.fromCurrency}</p>
-                            <p className="text-xs text-muted-foreground">{tx.timestamp.toLocaleTimeString()}</p>
+                            <p className="text-sm font-medium capitalize">{tx.transaction_type} {tx.from_currency}</p>
+                            <p className="text-xs text-muted-foreground">{new Date(tx.created_at).toLocaleTimeString()}</p>
                           </div>
                         </div>
                         <div className="text-right">
                           <p className={cn(
                             "text-sm font-semibold",
-                            tx.type === "buy" ? "text-success" : "text-chart-1"
+                            tx.transaction_type === "buy" ? "text-success" : "text-chart-1"
                           )}>
-                            {formatCurrency(tx.amount, tx.fromCurrency)}
+                            {formatCurrency(tx.from_amount, tx.from_currency)}
                           </p>
-                          <p className="text-xs text-muted-foreground">@{tx.rate.toFixed(2)}</p>
+                          <p className="text-xs text-muted-foreground">@{tx.exchange_rate.toFixed(2)}</p>
                         </div>
                       </div>
                     </div>
