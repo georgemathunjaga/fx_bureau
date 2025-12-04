@@ -12,6 +12,7 @@
 6. [User Journeys](#user-journeys)
 7. [Data Flow Architecture](#data-flow-architecture)
 8. [Technical Architecture](#technical-architecture)
+9. [Operational Resilience & Infrastructure](#operational-resilience--infrastructure)
 
 ---
 
@@ -236,11 +237,51 @@ Exchange rate determination and stabilization tools.
 - ← Trading Hub (transaction data for rate calculation)
 - → Trading Hub (current rates for transactions)
 - → Reports (rate analytics)
+- → Market Forecasting (rate data for analysis)
 - → External: MNO rate feeds
 
 ---
 
-### 6. Alerts Center
+### 6. Market Forecasting & Analytics
+**Route**: `/rates` (Forecasting Tab)
+
+Advanced analytical tools for anticipating market volatility and risks.
+
+**Forecasting Capabilities**:
+
+| Feature | Description | Output |
+|---------|-------------|--------|
+| Volatility Index | Real-time calculation of rate volatility based on historical patterns | Dashboard gauge, trend chart |
+| Risk Heatmap | Geographic and temporal risk visualization | Interactive heatmap |
+| Trend Prediction | ML-based short-term rate movement forecasting | Directional indicators, confidence scores |
+| Anomaly Detection | Statistical detection of unusual market behavior | Early warning alerts |
+| Seasonal Analysis | Pattern recognition for predictable market cycles | Seasonal adjustment factors |
+
+**Key Outputs for CBL Officials**:
+- **Daily Volatility Report**: Summary of market stability metrics
+- **Risk Alert Dashboard**: Real-time indicators when thresholds are breached
+- **Forecast Charts**: 24-hour, 7-day, and 30-day rate projections with confidence intervals
+- **Market Stress Index**: Composite indicator combining volume, rate deviation, and compliance metrics
+
+**Analytical Models**:
+```
+Historical Data → Feature Extraction → Statistical Models → Predictions
+                                    ↓
+                         Machine Learning Models → Risk Scores
+                                    ↓
+                         Ensemble Output → Actionable Insights
+```
+
+**Connected Modules**:
+- ← Rate Management (historical rate data)
+- ← Trading Hub (transaction volumes, patterns)
+- → Dashboard (key risk indicators)
+- → Alerts (predictive warnings)
+- → Reports (forecasting accuracy metrics)
+
+---
+
+### 7. Alerts Center
 **Route**: `/alerts`
 
 Centralized alert management for all system-generated notifications.
@@ -494,6 +535,163 @@ Alert Closed → Report Updated
 | National Payment System | LRD settlements |
 | Mobile Network Operators | Rate feeds, compliance reporting |
 | Financial Intelligence Unit | AML/CFT reporting |
+
+---
+
+## Operational Resilience & Infrastructure
+
+### High Availability Architecture
+
+```
+                                    ┌─────────────────┐
+                                    │   CLOUDFLARE    │
+                                    │   CDN / WAF     │
+                                    └────────┬────────┘
+                                             │
+                              ┌──────────────┼──────────────┐
+                              │              │              │
+                              ▼              ▼              ▼
+                    ┌─────────────┐  ┌─────────────┐  ┌─────────────┐
+                    │   PRIMARY   │  │  SECONDARY  │  │   TERTIARY  │
+                    │   NODE      │  │   NODE      │  │   NODE      │
+                    │  (Active)   │  │  (Standby)  │  │  (Standby)  │
+                    └──────┬──────┘  └──────┬──────┘  └──────┬──────┘
+                           │                │                │
+                           └────────────────┼────────────────┘
+                                            │
+                              ┌─────────────┴─────────────┐
+                              ▼                           ▼
+                    ┌─────────────────┐         ┌─────────────────┐
+                    │  PRIMARY DB     │◄───────▶│  REPLICA DB     │
+                    │  (Read/Write)   │  Sync   │  (Read Only)    │
+                    └─────────────────┘         └─────────────────┘
+```
+
+### Infrastructure Specifications
+
+| Component | Specification | Purpose |
+|-----------|---------------|---------|
+| **Load Balancer** | Layer 7 Application LB | Traffic distribution, SSL termination, health checks |
+| **Primary Nodes** | 3x application instances | Active processing with auto-scaling |
+| **Database** | PostgreSQL with streaming replication | Primary + 2 read replicas |
+| **Cache Layer** | Redis cluster | Session management, rate limiting, real-time data |
+| **CDN** | Global edge network | Static asset delivery, DDoS protection |
+
+### Failover Mechanisms
+
+**Automatic Failover Process**:
+1. Health check failure detected (< 3 seconds)
+2. Traffic redirected to healthy nodes (< 5 seconds)
+3. Failed node isolated and recovery initiated
+4. Alert sent to operations team
+5. Auto-recovery or manual intervention
+
+**Recovery Time Objectives**:
+| Scenario | RTO | RPO |
+|----------|-----|-----|
+| Single node failure | < 30 seconds | 0 data loss |
+| Database failover | < 60 seconds | < 1 second |
+| Full site recovery | < 4 hours | < 5 minutes |
+
+### Disaster Recovery
+
+**Multi-Region Strategy**:
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    PRIMARY REGION (Liberia/ECOWAS)              │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐              │
+│  │   App Tier  │  │   DB Tier   │  │  Storage    │              │
+│  └─────────────┘  └─────────────┘  └─────────────┘              │
+└─────────────────────────────────────┬───────────────────────────┘
+                                      │ Async Replication
+                                      ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    DR REGION (Secondary ECOWAS)                 │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐              │
+│  │   App Tier  │  │   DB Tier   │  │  Storage    │              │
+│  │  (Standby)  │  │  (Replica)  │  │  (Mirror)   │              │
+│  └─────────────┘  └─────────────┘  └─────────────┘              │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Backup Schedule**:
+- Real-time: Transaction log streaming
+- Hourly: Incremental database backups
+- Daily: Full database snapshots
+- Weekly: Complete system state backup
+- Monthly: Archived to cold storage (7-year retention)
+
+### Hosting Strategy & Data Sovereignty
+
+**Hosting Locations**:
+| Tier | Location | Purpose |
+|------|----------|---------|
+| Primary | Local Liberia Data Center | Data sovereignty compliance, low latency |
+| Secondary | ECOWAS Region (Ghana/Nigeria) | Disaster recovery, regulatory compliance |
+| CDN Edge | Global POPs | Static content, API acceleration |
+
+**Data Sovereignty Compliance**:
+- All transaction data stored within Liberia/ECOWAS boundaries
+- No PII transmitted outside designated regions
+- Encryption at rest (AES-256) and in transit (TLS 1.3)
+- Regular compliance audits with CBL oversight
+
+### Scalability Architecture
+
+**Horizontal Scaling**:
+```
+Low Load                    Peak Load
+─────────────────────────────────────────────
+│ 2 Nodes │    →    │ 4 Nodes │    →    │ 8 Nodes │
+─────────────────────────────────────────────
+     ↑                    ↑                   ↑
+  Baseline            Auto-scale          Max capacity
+  (Normal)           (High traffic)      (Emergency)
+```
+
+**Capacity Planning**:
+| Metric | Current Capacity | Scalable To |
+|--------|------------------|-------------|
+| Transactions/second | 1,000 | 50,000 |
+| Concurrent users | 10,000 | 500,000 |
+| Data storage | 1 TB | 100 TB |
+| API requests/minute | 100,000 | 5,000,000 |
+
+### Offline Transaction Handling
+
+**Connectivity Resilience**:
+```
+Bureau Device → Local Queue → Sync on Reconnect → Platform Validation
+                    ↓
+            Offline Receipt Generated
+                    ↓
+            GPS + Timestamp Captured
+                    ↓
+            Batch Upload when Online
+```
+
+**Offline Capabilities**:
+- Local transaction queue (up to 1,000 transactions)
+- Offline receipt generation with QR codes
+- GPS capture even without internet
+- Automatic batch synchronization
+- Conflict resolution with server authority
+
+### Monitoring & Alerting
+
+**24/7 Operations Center**:
+- Real-time infrastructure monitoring
+- Application performance monitoring (APM)
+- Security incident detection (SIEM)
+- Automated incident response
+- On-call rotation with escalation procedures
+
+**Key Metrics Monitored**:
+- System uptime (target: 99.95%)
+- Response time (target: < 200ms p95)
+- Error rate (target: < 0.1%)
+- Database performance
+- Security events
 
 ---
 
