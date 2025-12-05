@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrencyAccounts, CurrencyCode } from "@/hooks/useCurrencyAccounts";
 import { useFXTransactions, FXTransaction } from "@/hooks/useFXTransactions";
 import { cn } from "@/lib/utils";
+import { getTransactionAccountFlow } from "@/lib/transactionFlow";
 
 interface AccountBalancesPanelProps {
   bureauId: string;
@@ -151,6 +152,7 @@ function TransactionRow({ transaction }: { transaction: FXTransaction }) {
   const { date, time } = formatDateTime(transaction.created_at);
   const fromConfig = currencyConfig[transaction.from_currency];
   const toConfig = currencyConfig[transaction.to_currency];
+  const flow = getTransactionAccountFlow(transaction);
 
   const statusStyles: Record<string, string> = {
     completed: "bg-success/10 text-success border-success/30",
@@ -183,6 +185,9 @@ function TransactionRow({ transaction }: { transaction: FXTransaction }) {
           </div>
           <p className="text-xs text-muted-foreground">
             {fromConfig.symbol}{transaction.from_amount.toLocaleString()} → {toConfig.symbol}{transaction.to_amount.toLocaleString()} @ {transaction.exchange_rate.toFixed(2)}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {flow.source.label} → {flow.destination.label}
           </p>
         </div>
       </div>

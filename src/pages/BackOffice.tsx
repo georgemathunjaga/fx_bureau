@@ -64,6 +64,7 @@ import { OnboardingDetailPanel } from "@/components/backoffice/OnboardingDetailP
 import { getRoles, deleteRole, Role, availablePermissions } from "@/lib/roleStore";
 import { addAuditLog } from "@/lib/auditStore";
 import { getBureaus, OnboardedBureau } from "@/lib/bureauStore";
+import { AuthorizedUser, UserStatus, getAuthorizedUsers, addAuthorizedUser } from "@/lib/userStore";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -101,7 +102,7 @@ const directors = [
   { id: "DIR-003", name: "Robert A. Brown", role: "Compliance Officer", nirStatus: "validated", biometric: "verified", nationalId: "LIB-2024-009012" },
 ];
 
-const authorizedUsers = [
+const defaultAuthorizedUsers: AuthorizedUser[] = [
   { id: "USR-001", name: "John Smith", role: "Operator", permissions: ["execute_trades", "view_rates"], status: "active", lastLogin: "Today, 14:32" },
   { id: "USR-002", name: "Alice Brown", role: "Manager", permissions: ["execute_trades", "view_rates", "manage_users", "view_reports"], status: "active", lastLogin: "Today, 10:15" },
   { id: "USR-003", name: "Bob Wilson", role: "Viewer", permissions: ["view_rates", "view_reports"], status: "inactive", lastLogin: "Dec 1, 2024" },
@@ -125,6 +126,11 @@ export default function BackOffice() {
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [deleteRoleDialogOpen, setDeleteRoleDialogOpen] = useState(false);
   const [roleToDelete, setRoleToDelete] = useState<Role | null>(null);
+  const [users, setUsers] = useState<AuthorizedUser[]>([]);
+  const [showAddUserForm, setShowAddUserForm] = useState(false);
+  const [newUserName, setNewUserName] = useState("");
+  const [newUserRoleId, setNewUserRoleId] = useState<string>("");
+  const [newUserStatus, setNewUserStatus] = useState<UserStatus>("active");
   
   // Bureaus from store
   const [bureaus, setBureaus] = useState<OnboardedBureau[]>([]);
@@ -134,8 +140,29 @@ export default function BackOffice() {
   const [selectedPipelineEntity, setSelectedPipelineEntity] = useState<OnboardingEntity | null>(null);
 
   useEffect(() => {
-    setRoles(getRoles());
+    const loadedRoles = getRoles();
+    setRoles(loadedRoles);
     setBureaus(getBureaus());
+
+    const storedUsers = getAuthorizedUsers();
+    if (storedUsers.length > 0) {
+      setUsers(storedUsers);
+    } else {
+      // Seed with defaults for initial experience
+      setUsers(defaultAuthorizedUsers);
+      defaultAuthorizedUsers.forEach((u) => {
+        addAuthorizedUser({
+          name: u.name,
+          role: u.role,
+          permissions: u.permissions,
+          status: u.status as UserStatus,
+        });
+      });
+    }
+
+    if (loadedRoles.length > 0) {
+      setNewUserRoleId(loadedRoles[0].id);
+    }
   }, []);
 
   const refreshRoles = () => {
@@ -168,6 +195,36 @@ export default function BackOffice() {
   const handleNewRole = () => {
     setEditingRole(null);
     setRoleDialogOpen(true);
+  };
+
+  const handleCreateUser = () => {
+    const trimmedName = newUserName.trim();
+    if (!trimmedName || !newUserRoleId) {
+      toast.error("Enter user name and select a role");
+      return;
+    }
+
+    const role = roles.find((r) => r.id === newUserRoleId);
+    if (!role) {
+      toast.error("Selected role not found");
+      return;
+    }
+
+    const created = addAuthorizedUser({
+      name: trimmedName,
+      role: role.name,
+      permissions: role.permissions,
+      status: newUserStatus,
+    });
+
+    setUsers((prev) => [...prev, created]);
+    setShowAddUserForm(false);
+    setNewUserName("");
+    setNewUserStatus("active");
+    if (roles.length > 0) {
+      setNewUserRoleId(roles[0].id);
+    }
+    toast.success(`User "${created.name}" added`);
   };
 
   // Combined active bureaus (from store + sample)
@@ -778,12 +835,69 @@ export default function BackOffice() {
                   <h3 className="font-semibold text-foreground">Authorized Users</h3>
                   <p className="text-xs text-muted-foreground">Users assigned to roles</p>
                 </div>
-                <Button size="sm" variant="outline">
+                <Button size="sm" variant="outline" onClick={() => setShowAddUserForm(true)}>
                   <Plus className="h-4 w-4 mr-2" />
                   Add User
                 </Button>
               </div>
             </div>
+            {showAddUserForm && (
+              <div className="px-4 pt-4 pb-2 border-b border-border space-y-3">
+                <div className="grid gap-3 md:grid-cols-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Full Name</Label>
+                    <Input
+                      value={newUserName}
+                      onChange={(e) => setNewUserName(e.target.value)}
+                      placeholder="User full name"
+                      className="bg-secondary border-border"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Role</Label>
+                    <Select value={newUserRoleId} onValueChange={setNewUserRoleId}>
+                      <SelectTrigger className="bg-secondary border-border">
+                        <SelectValue placeholder="Select role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {roles.map((role) => (
+                          <SelectItem key={role.id} value={role.id}>
+                            {role.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Status</Label>
+                    <Select value={newUserStatus} onValueChange={(v) => setNewUserStatus(v as UserStatus)}>
+                      <SelectTrigger className="bg-secondary border-border">
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="inactive">Inactive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setShowAddUserForm(false);
+                      setNewUserName("");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button size="sm" onClick={handleCreateUser}>
+                    Save User
+                  </Button>
+                </div>
+              </div>
+            )}
             <Table>
               <TableHeader>
                 <TableRow className="border-border hover:bg-transparent">
@@ -796,7 +910,7 @@ export default function BackOffice() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {authorizedUsers.map((user) => (
+                {users.map((user) => (
                   <TableRow key={user.id} className="border-border">
                     <TableCell>
                       <div className="flex items-center gap-3">

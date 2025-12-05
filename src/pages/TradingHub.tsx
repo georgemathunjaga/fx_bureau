@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { useFXTransactions, FXTransaction } from "@/hooks/useFXTransactions";
 import { useCurrencyAccounts, CurrencyCode } from "@/hooks/useCurrencyAccounts";
 import { getBureaus, OnboardedBureau } from "@/lib/bureauStore";
+import { saveInvoiceForTransaction, getInvoiceByTransactionId } from "@/lib/tradeInvoiceStore";
 
 interface PendingTransaction {
   id: string;
@@ -62,6 +63,10 @@ export default function TradingHub() {
   const [offlineQueue, setOfflineQueue] = useState<PendingTransaction[]>([]);
   const [showReceipt, setShowReceipt] = useState(false);
   const [lastTransaction, setLastTransaction] = useState<FXTransaction | null>(null);
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerIdNumber, setCustomerIdNumber] = useState("");
+  const [customerValidated, setCustomerValidated] = useState(false);
   
   // Selected bureau for trading
   const [bureaus, setBureaus] = useState<OnboardedBureau[]>([]);
@@ -69,7 +74,7 @@ export default function TradingHub() {
 
   // Database hooks
   const { transactions, executeTransaction, getRecentTransactions } = useFXTransactions(selectedBureauId || undefined);
-  const { accounts, getAccountByCurrency } = useCurrencyAccounts(selectedBureauId || undefined);
+  const { accounts, loading: accountsLoading, initializeAccounts, getAccountByCurrency } = useCurrencyAccounts(selectedBureauId || undefined);
 
   // Load bureaus on mount
   useEffect(() => {
@@ -94,6 +99,14 @@ export default function TradingHub() {
     return () => clearInterval(interval);
   }, [isOnline]);
 
+  // Ensure accounts are initialized with demo balances
+  useEffect(() => {
+    if (!selectedBureauId) return;
+    if (!accountsLoading && accounts.length === 0) {
+      initializeAccounts();
+    }
+  }, [selectedBureauId, accountsLoading, accounts.length, initializeAccounts]);
+
   // Calculate converted amount
   useEffect(() => {
     const numAmount = parseFloat(amount) || 0;
@@ -103,6 +116,22 @@ export default function TradingHub() {
       setConvertedAmount(numAmount / currentRate);
     }
   }, [amount, currentRate, transactionType]);
+
+  const handleValidateCustomer = () => {
+    if (!customerName.trim() || !customerPhone.trim() || !customerIdNumber.trim()) {
+      toast({
+        title: "Missing Customer Details",
+        description: "Enter name, phone number and ID before validation.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setCustomerValidated(true);
+    toast({
+      title: "Customer Validated",
+      description: "Customer details have been validated for this trade.",
+    });
+  };
 
   const handleCurrencySwap = () => {
     setTransactionType(prev => prev === "buy" ? "sell" : "buy");
@@ -138,9 +167,48 @@ export default function TradingHub() {
       return;
     }
 
-    setIsProcessing(true);
+    if (!customerName.trim() || !customerPhone.trim() || !customerIdNumber.trim()) {
+      toast({
+        title: "Customer Details Required",
+        description: "Enter the customer's name, phone number and ID before executing the trade.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!customerValidated) {
+      toast({
+        title: "Validate Customer",
+        description: "Please validate the customer before executing the trade.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     const numAmount = parseFloat(amount);
+
+    const fromCurrencyAccount = getAccountByCurrency(fromCurrency);
+
+    if (!fromCurrencyAccount) {
+      toast({
+        title: "Account Not Initialized",
+        description: `No ${fromCurrency} account found for this bureau. Please wait for balances to load or refresh.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (numAmount > fromCurrencyAccount.available_balance) {
+      toast({
+        title: "Insufficient Balance",
+        description: `You only have ${formatCurrency(fromCurrencyAccount.available_balance, fromCurrency)} available in the ${fromCurrency} account.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsProcessing(true);
+
     const transaction: PendingTransaction = {
       id: `TXN-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
       type: transactionType,
@@ -170,7 +238,14 @@ export default function TradingHub() {
         // Fetch the latest transaction for receipt
         const recent = getRecentTransactions(1);
         if (recent.length > 0) {
-          setLastTransaction(recent[0]);
+          const latest = recent[0];
+          setLastTransaction(latest);
+          saveInvoiceForTransaction(latest, {
+            customerName,
+            customerPhone,
+            customerIdNumber,
+            validated: customerValidated,
+          });
         }
         setShowReceipt(true);
         toast({
@@ -194,6 +269,7 @@ export default function TradingHub() {
 
     setIsProcessing(false);
     setAmount("");
+    setCustomerValidated(false);
   };
 
   const syncOfflineTransactions = async () => {
@@ -233,6 +309,56 @@ export default function TradingHub() {
   };
 
   const selectedBureau = bureaus.find(b => b.id === selectedBureauId);
+  const lastInvoice = lastTransaction
+    ? getInvoiceByTransactionId(lastTransaction.transaction_id)
+    : undefined;
+
+  const handleDownloadReceipt = () => {
+    if (!lastTransaction) {
+      toast({
+        title: "No Receipt Available",
+        description: "There is no transaction selected to download a receipt for.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const bureauName = selectedBureau?.entityDetails.businessName ?? "Unknown Bureau";
+    const invoice = lastInvoice ?? getInvoiceByTransactionId(lastTransaction.transaction_id);
+
+    const lines: string[] = [];
+    lines.push("CBL FX Trading Receipt");
+    lines.push(`Generated: ${new Date().toLocaleString()}`);
+    lines.push("");
+    lines.push(`Bureau: ${bureauName}`);
+    lines.push(`Transaction ID: ${lastTransaction.transaction_id}`);
+    lines.push(`Type: ${lastTransaction.transaction_type.toUpperCase()}`);
+    lines.push(
+      `Amount: ${lastTransaction.from_amount.toFixed(2)} ${lastTransaction.from_currency}`
+    );
+    lines.push(`Rate: ${lastTransaction.exchange_rate.toFixed(2)}`);
+    lines.push("");
+
+    if (invoice) {
+      lines.push("Customer Details:");
+      lines.push(`  Name: ${invoice.customerName}`);
+      lines.push(`  Phone: ${invoice.customerPhone}`);
+      lines.push(`  ID: ${invoice.customerIdNumber}`);
+      lines.push("");
+    }
+
+    const content = lines.join("\n");
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const dateStr = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = `receipt_${lastTransaction.transaction_id}_${dateStr}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   // Get current balance for from currency
   const fromCurrencyAccount = getAccountByCurrency(fromCurrency);
@@ -472,6 +598,66 @@ export default function TradingHub() {
               </Tabs>
             </div>
 
+            {/* Customer Details */}
+            <div className="mb-4 p-4 rounded-lg bg-secondary/30 border border-border flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-foreground">Customer Details</span>
+                {customerValidated && (
+                  <Badge className="bg-success/20 text-success flex items-center gap-1">
+                    <CheckCircle2 className="h-3 w-3" />
+                    Validated
+                  </Badge>
+                )}
+              </div>
+              <div className="grid gap-3 md:grid-cols-3">
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">Full Name</Label>
+                  <Input
+                    value={customerName}
+                    onChange={(e) => {
+                      setCustomerName(e.target.value);
+                      setCustomerValidated(false);
+                    }}
+                    placeholder="Customer name"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">Phone Number</Label>
+                  <Input
+                    value={customerPhone}
+                    onChange={(e) => {
+                      setCustomerPhone(e.target.value);
+                      setCustomerValidated(false);
+                    }}
+                    placeholder="+231 XXX XXX XXX"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">ID Number</Label>
+                  <Input
+                    value={customerIdNumber}
+                    onChange={(e) => {
+                      setCustomerIdNumber(e.target.value);
+                      setCustomerValidated(false);
+                    }}
+                    placeholder="National ID / Passport"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleValidateCustomer}
+                  className="gap-2"
+                >
+                  <Fingerprint className="h-4 w-4" />
+                  Validate Customer
+                </Button>
+              </div>
+            </div>
+
             <div className="grid gap-6 md:grid-cols-2">
               {/* From Currency */}
               <div className="space-y-2">
@@ -601,13 +787,28 @@ export default function TradingHub() {
                   <span className="text-muted-foreground">Rate Applied</span>
                   <span className="font-mono">{lastTransaction.exchange_rate.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Settlement Status</span>
-                  <Badge className="bg-success/20 text-success">
-                    <CheckCircle2 className="h-3 w-3 mr-1" />
-                    Sent to National Payment System
-                  </Badge>
-                </div>
+                {lastInvoice && (
+                  <div className="space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Customer Name</span>
+                      <span className="font-medium text-right text-foreground">
+                        {lastInvoice.customerName}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Customer Phone</span>
+                      <span className="font-medium text-right text-foreground">
+                        {lastInvoice.customerPhone}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Customer ID</span>
+                      <span className="font-medium text-right text-foreground">
+                        {lastInvoice.customerIdNumber}
+                      </span>
+                    </div>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Audit Trail</span>
                   <span className="text-success flex items-center gap-1">
@@ -617,7 +818,12 @@ export default function TradingHub() {
                 </div>
               </div>
 
-              <Button variant="outline" className="w-full mt-4 gap-2">
+              <Button
+                variant="outline"
+                className="w-full mt-4 gap-2"
+                type="button"
+                onClick={handleDownloadReceipt}
+              >
                 <Download className="h-4 w-4" />
                 Download Receipt
               </Button>
@@ -682,7 +888,15 @@ export default function TradingHub() {
                   </div>
                 ) : (
                   recentTransactions.map((tx) => (
-                    <div key={tx.id} className="p-3">
+                    <button
+                      key={tx.id}
+                      type="button"
+                      className="w-full text-left p-3 hover:bg-secondary/30 transition-colors"
+                      onClick={() => {
+                        setLastTransaction(tx);
+                        setShowReceipt(true);
+                      }}
+                    >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <div className={cn(
@@ -710,7 +924,7 @@ export default function TradingHub() {
                           <p className="text-xs text-muted-foreground">@{tx.exchange_rate.toFixed(2)}</p>
                         </div>
                       </div>
-                    </div>
+                    </button>
                   ))
                 )}
               </div>
