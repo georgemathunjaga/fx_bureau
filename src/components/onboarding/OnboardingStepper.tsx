@@ -24,18 +24,30 @@ export function OnboardingStepper({ steps, currentStep, completedSteps }: Onboar
   return (
     <div className="space-y-6">
       {/* Phase indicators */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-start justify-between mb-8">
         {phases.map((phase, index) => {
           const phaseSteps = steps.filter(s => s.phase === phase.id);
           const phaseCompleted = phaseSteps.every(s => completedSteps.includes(steps.indexOf(s)));
           const phaseActive = phaseSteps.some(s => steps.indexOf(s) === currentStep);
           
           return (
-            <div key={phase.id} className="flex items-center">
-              <div className="flex flex-col items-center">
+            <div key={phase.id} className="flex-1 flex flex-col items-center">
+              <div className="flex items-center w-full">
+                {index !== 0 && (
+                  <div
+                    className={cn(
+                      "h-0.5 flex-1 transition-all duration-500 mr-2",
+                      phases[index - 1]?.id && 
+                      steps.filter(s => s.phase === phases[index - 1]?.id)
+                        .every(s => completedSteps.includes(steps.indexOf(s)))
+                        ? "bg-success" 
+                        : "bg-border"
+                    )}
+                  />
+                )}
                 <div
                   className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-full border-2 text-sm font-semibold transition-all duration-300",
+                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold transition-all duration-300",
                     phaseCompleted
                       ? "border-success bg-success text-success-foreground"
                       : phaseActive
@@ -43,25 +55,25 @@ export function OnboardingStepper({ steps, currentStep, completedSteps }: Onboar
                       : "border-border bg-secondary text-muted-foreground"
                   )}
                 >
-                  {phaseCompleted ? <Check className="h-5 w-5" /> : phase.id}
+                  {phaseCompleted ? <Check className="h-4 w-4" /> : phase.id}
                 </div>
-                <span
-                  className={cn(
-                    "mt-2 text-xs font-medium text-center max-w-[120px]",
-                    phaseActive ? "text-primary" : phaseCompleted ? "text-success" : "text-muted-foreground"
-                  )}
-                >
-                  {phase.title}
-                </span>
+                {index < phases.length - 1 && (
+                  <div
+                    className={cn(
+                      "h-0.5 flex-1 transition-all duration-500 ml-2",
+                      phaseCompleted ? "bg-success" : "bg-border"
+                    )}
+                  />
+                )}
               </div>
-              {index < phases.length - 1 && (
-                <div
-                  className={cn(
-                    "h-0.5 w-16 mx-4 transition-all duration-500",
-                    phaseCompleted ? "bg-success" : "bg-border"
-                  )}
-                />
-              )}
+              <span
+                className={cn(
+                  "mt-2 text-xs font-medium text-center px-2 break-words w-full",
+                  phaseActive ? "text-primary font-semibold" : phaseCompleted ? "text-success" : "text-muted-foreground"
+                )}
+              >
+                {phase.title}
+              </span>
             </div>
           );
         })}

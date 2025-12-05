@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Shield, Loader2, AlertCircle } from 'lucide-react';
+import { Shield, Loader2, AlertCircle, Copy } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export default function Login() {
@@ -111,16 +111,44 @@ export default function Login() {
 
             {/* Demo credentials hint */}
             <div className="mt-6 p-3 rounded-lg bg-slate-900/50 border border-slate-700">
-              <p className="text-xs text-slate-500 text-center">
-                Demo: cblsupervisor@cbl.lr / 123456
-              </p>
+              <p className="text-xs text-slate-400 mb-2">Demo credentials:</p>
+              
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs text-slate-300">cblsupervisor@cbl.lr</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText('cblsupervisor@cbl.lr')
+                      .then(() => setEmail('cblsupervisor@cbl.lr'))
+                      .catch(err => console.error('Failed to copy: ', err));
+                  }}
+                  className="text-xs text-primary hover:text-primary/80 transition-colors ml-2"
+                >
+                  <Copy className="h-3 w-3 mr-1" /> 
+                </button>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-slate-300">123456</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText('123456')
+                      .then(() => setPassword('123456'))
+                      .catch(err => console.error('Failed to copy: ', err));
+                  }}
+                  className="text-xs text-primary hover:text-primary/80 transition-colors ml-2"
+                >
+                  <Copy className="h-3 w-3 mr-1" />
+                </button>
+              </div>
             </div>
           </CardContent>
         </Card>
 
         {/* Footer */}
         <p className="text-center text-sm text-slate-500">
-          Central Bank of Liberia © 2024
+          Central Bank of Liberia © 2025
         </p>
       </div>
     </div>
