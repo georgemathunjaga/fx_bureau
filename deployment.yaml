@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cbl-fx-frontend-dev
+  labels:
+    app: cbl-fx-frontend-dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cbl-fx-frontend-dev
+  template:
+    metadata:
+      labels:
+        app: cbl-fx-frontend-dev
+    spec:
+      containers:
+        - name: cbl-fx-frontend-dev
+          image: <IMAGE>
+          ports:
+            - containerPort: 80
