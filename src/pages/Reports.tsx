@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { 
   FileText, 
   Download, 
@@ -56,6 +56,7 @@ import {
   Legend,
   ComposedChart
 } from "recharts";
+import { getBureaus, OnboardedBureau } from "@/lib/bureauStore";
 
 // Sample data for charts
 const volumeTrendData = [
@@ -120,6 +121,13 @@ export default function Reports() {
   const [searchTerm, setSearchTerm] = useState("");
   const [timeRange, setTimeRange] = useState("7d");
   const [receiptId, setReceiptId] = useState("");
+  const [bureaus, setBureaus] = useState<OnboardedBureau[]>([]);
+
+  useEffect(() => {
+    setBureaus(getBureaus());
+  }, []);
+
+  const activeBureausCount = bureaus.filter((b) => b.status === "active").length;
 
   return (
     <div className="space-y-6">
@@ -210,7 +218,7 @@ export default function Reports() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Active Bureaus</p>
-                  <p className="text-2xl font-bold font-mono text-foreground">127</p>
+                  <p className="text-2xl font-bold font-mono text-foreground">{activeBureausCount.toString()}</p>
                   <div className="flex items-center gap-1 mt-1">
                     <span className="text-xs text-muted-foreground">of 142 licensed</span>
                   </div>

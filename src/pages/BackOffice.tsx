@@ -227,9 +227,9 @@ export default function BackOffice() {
     toast.success(`User "${created.name}" added`);
   };
 
-  // Combined active bureaus (from store + sample)
+  // Active bureaus derived from the real onboarded bureaus in the store
   const activeBureaus = useMemo(() => {
-    const stored = bureaus.map((b) => ({
+    return bureaus.map((b) => ({
       id: b.id,
       name: b.entityDetails.businessName,
       location: b.entityDetails.county,
@@ -239,15 +239,6 @@ export default function BackOffice() {
       compliance: 90 + Math.random() * 10,
       isOnboarded: true,
     }));
-
-    const sample = [
-      { id: "BUR-001", name: "Metro FX Bureau", location: "Monrovia", status: "active", lastSync: "2 min ago", transactions: 1247, compliance: 98.5, isOnboarded: false },
-      { id: "BUR-002", name: "Global Exchange", location: "Buchanan", status: "active", lastSync: "5 min ago", transactions: 892, compliance: 96.2, isOnboarded: false },
-      { id: "BUR-003", name: "Fast Money FX", location: "Gbarnga", status: "warning", lastSync: "15 min ago", transactions: 654, compliance: 89.1, isOnboarded: false },
-      { id: "BUR-004", name: "Liberty Currency", location: "Monrovia", status: "active", lastSync: "1 min ago", transactions: 2103, compliance: 99.2, isOnboarded: false },
-    ];
-
-    return [...stored, ...sample];
   }, [bureaus]);
 
   // Filtered data

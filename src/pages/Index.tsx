@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ExchangeRatePanel } from "@/components/dashboard/ExchangeRatePanel";
 import { TransactionTable } from "@/components/dashboard/TransactionTable";
@@ -12,8 +13,17 @@ import {
   Users,
   Shield
 } from "lucide-react";
+import { getBureaus, OnboardedBureau } from "@/lib/bureauStore";
 
 const Index = () => {
+  const [bureaus, setBureaus] = useState<OnboardedBureau[]>([]);
+
+  useEffect(() => {
+    setBureaus(getBureaus());
+  }, []);
+
+  const activeBureausCount = bureaus.filter((b) => b.status === "active").length;
+
   return (
     <>
       {/* Page Title */}
@@ -36,7 +46,7 @@ const Index = () => {
         />
         <MetricCard
           title="Active Bureaus"
-          value="42"
+          value={activeBureausCount.toString()}
           change="+3"
           changeType="positive"
           icon={Building2}
