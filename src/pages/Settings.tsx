@@ -68,6 +68,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 import { IntegrationHealthSheet } from "@/components/settings/IntegrationHealthSheet";
+import { RulesEngineConfig } from "@/components/settings/RulesEngineConfig";
 
 // Sample data
 const complianceRules = [
@@ -269,83 +270,7 @@ export default function Settings() {
           </div>
 
           {/* Compliance Rules Table */}
-          <div className="rounded-xl border border-border bg-card">
-            <div className="p-4 border-b border-border">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-semibold text-foreground">Compliance Rules Engine</h3>
-                  <p className="text-xs text-muted-foreground">Configure automated compliance checks and interventions</p>
-                </div>
-                <Button size="sm" className="bg-primary text-primary-foreground">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Rule
-                </Button>
-              </div>
-            </div>
-            <Table>
-              <TableHeader>
-                <TableRow className="border-border hover:bg-transparent">
-                  <TableHead className="text-muted-foreground">Rule ID</TableHead>
-                  <TableHead className="text-muted-foreground">Name</TableHead>
-                  <TableHead className="text-muted-foreground">Category</TableHead>
-                  <TableHead className="text-muted-foreground">Condition</TableHead>
-                  <TableHead className="text-muted-foreground">Action</TableHead>
-                  <TableHead className="text-muted-foreground">Status</TableHead>
-                  <TableHead className="text-muted-foreground"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {complianceRules.map((rule) => (
-                  <TableRow key={rule.id} className="border-border">
-                    <TableCell className="font-mono text-xs text-foreground">{rule.id}</TableCell>
-                    <TableCell className="font-medium text-foreground">{rule.name}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={
-                        rule.category === "AML" ? "bg-destructive/10 text-destructive border-destructive/20" :
-                        rule.category === "Rate" ? "bg-warning/10 text-warning border-warning/20" :
-                        rule.category === "Security" ? "bg-primary/10 text-primary border-primary/20" :
-                        "bg-muted text-muted-foreground border-border"
-                      }>
-                        {rule.category}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground max-w-48 truncate">{rule.condition}</TableCell>
-                    <TableCell className="text-sm text-foreground">{rule.action}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={
-                        rule.status === "active" ? "bg-success/10 text-success border-success/20" : "bg-muted text-muted-foreground border-border"
-                      }>
-                        {rule.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-popover border-border">
-                          <DropdownMenuItem className="cursor-pointer">
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit Rule
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="cursor-pointer">
-                            {rule.status === "active" ? <EyeOff className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}
-                            {rule.status === "active" ? "Deactivate" : "Activate"}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="cursor-pointer text-destructive">
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete Rule
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <RulesEngineConfig />
         </TabsContent>
 
         {/* Access Control Tab */}

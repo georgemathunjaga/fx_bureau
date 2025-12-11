@@ -1,11 +1,14 @@
 import { Shield, Eye, Edit, Ban, DollarSign, FileText, Settings, LucideIcon } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { EntityType } from "./EntityTypeSelection";
+import { fetchRules, ComplianceRule } from "@/components/settings/RulesEngineConfig";
 
 export interface Permission {
   id: string;
@@ -35,6 +38,19 @@ export function RoleAssignment({
   onPermissionsChange,
   onLimitsChange,
 }: RoleAssignmentProps) {
+  const {
+    data: complianceRulesData,
+    isLoading: rulesLoading,
+    isError: rulesError,
+  } = useQuery<ComplianceRule[], Error>({
+    queryKey: ["compliance-rules"],
+    queryFn: fetchRules,
+  });
+
+  const activeComplianceRules = (complianceRulesData ?? []).filter(
+    (rule) => rule.is_active,
+  );
+
   const togglePermission = (id: string) => {
     onPermissionsChange(
       permissions.map((p) =>
@@ -239,6 +255,71 @@ export function RoleAssignment({
                 </div>
               </Card>
             ))}
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <Settings className="h-4 w-4 text-primary" />
+            Compliance Rules Applied
+          </h3>
+          <div className="space-y-2">
+            {rulesLoading ? (
+              <p className="text-xs text-muted-foreground">Loading compliance rules...</p>
+            ) : rulesError ? (
+              <p className="text-xs text-destructive">Unable to load compliance rules.</p>
+            ) : activeComplianceRules.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No active compliance rules configured yet. Rules defined under Settings 
+                
+                
+                Rules Engine will appear here.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {activeComplianceRules.map((rule) => (
+                  <Card
+                    key={rule.rule_id}
+                    className="p-3 border-dashed border-border bg-card/80"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-foreground">
+                          {rule.name}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground font-mono">
+                          {rule.trigger_condition}
+                        </p>
+                      </div>
+                      <div className="flex flex-col items-end gap-1">
+                        <Badge
+                          variant="outline"
+                          className={
+                            rule.severity === "Critical"
+                              ? "bg-destructive/10 text-destructive border-destructive/30 text-[10px]"
+                              : rule.severity === "High"
+                              ? "bg-warning/10 text-warning border-warning/30 text-[10px]"
+                              : "bg-success/10 text-success border-success/30 text-[10px]"
+                          }
+                        >
+                          {rule.severity}
+                        </Badge>
+                        <Badge
+                          variant="outline"
+                          className="bg-secondary text-muted-foreground border-border text-[10px]"
+                        >
+                          {rule.target_entity === "FXBureau"
+                            ? "FX Bureau"
+                            : rule.target_entity === "MNO"
+                            ? "MNO"
+                            : "Individual User"}
+                        </Badge>
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
